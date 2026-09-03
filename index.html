@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マヤ暦KIN診断</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
+    <meta name="description" content="あなたの生年月日からマヤ暦の神秘を解き明かす診断ツール">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>マヤ暦KIN診断</h1>
+            <p class="subtitle">あなたの生年月日からマヤ暦の神秘を解き明かします</p>
+        </header>
+        
+        <div class="card input-container">
+            <h2 class="section-title">生年月日を入力</h2>
+            
+            <div class="form-group">
+                <label for="year-select">生まれた年:</label>
+                <select id="year-select" required>
+                    <option value="">選択してください</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="month-select">生まれた月:</label>
+                <select id="month-select" required>
+                    <option value="">選択してください</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="day-select">生まれた日:</label>
+                <select id="day-select" required>
+                    <option value="">選択してください</option>
+                </select>
+            </div>
+            
+            <div class="checkbox-container">
+                <input type="checkbox" id="leapYearAdjustment" checked>
+                <label for="leapYearAdjustment">うるう年調整を適用する（うるう年の3月のみ+1日）</label>
+            </div>
+        </div>
+        
+        <button id="diagnose-button" type="button"><i class="fas fa-magic"></i> 診断する</button>
+        
+        <div id="result-container">
+            <div class="result-header">
+                <h2><i class="fas fa-star"></i> あなたのマヤ暦診断結果 <i class="fas fa-star"></i></h2>
+            </div>
+            
+            <div class="result-section">
+                <h3>KIN <span id="kin-number"></span>: <span id="kin-name"></span></h3>
+                <div class="kin-details">
+                    <p><i class="fas fa-music"></i> 銀河の音: <span id="kin-tone"></span></p>
+                    <p><i class="fas fa-water"></i> ウェーブスペル: <span id="kin-wave"></span></p>
+                </div>
+            </div>
+            
+            <div class="result-section">
+                <h3><i class="fas fa-link"></i> 関連KIN情報</h3>
+                <div class="kin-relationship-info">
+                    <p>マヤ暦における関係性の種類と意味</p>
+                    <p>マヤ暦では、自分のKINナンバーを基準に様々な関係性が定義されています。これらの関係性は人との繋がりや相性を表し、それぞれ特徴的な意味を持っています。下記の関連KINを持つ人があなたの周りにいるか探してみましょう。</p>
+                    <p class="birth-date-note"><i class="fas fa-info-circle"></i> この生年月日は該当の生年月日の中からあなたの年の前後１０年からランダムで３つが選ばれています。もう一度診断し直すと、別の誕生日が表示されることがあります。</p>
+                </div>
+                <div id="related-kin-info"></div>
+            </div>
+            
+            <div class="footer-note">
+                <p><i class="fas fa-info-circle"></i> マヤ暦は古代マヤ文明の叡智に基づく時間の知恵です。あなたのKINは、宇宙のエネルギーとあなたの個性を結びつける鍵となります。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- データファイル -->
+    <script src="data/kin-table-1910-1929.js"></script>
+    <script src="data/kin-table-1930-1949.js"></script>
+    <script src="data/kin-table-1950-1969.js"></script>
+    <script src="data/kin-table-1970-1989.js"></script>
+    <script src="data/kin-table-1990-2009.js"></script>
+    <script src="data/kin-table-2010-2029.js"></script>
+    <script src="data/kin-table-2030-2065.js"></script>
+    <script src="data/kin-descriptions.js"></script>
+    
+    <!-- ロジックファイル -->
+    <script src="js/maya-calculator.js"></script>
+    
+    <script>
+        // 年の選択肢を生成
+        const yearSelect = document.getElementById('year-select');
+        const monthSelect = document.getElementById('month-select');
+        const daySelect = document.getElementById('day-select');
+        
+        // 現在の日付を取得（常に実行時の日付を取得）
+        function getCurrentDate() {
+            const now = new Date();
+            return {
+                year: now.getFullYear(),
+                month: now.getMonth() + 1, // JavaScriptの月は0から始まるため+1
+                day: now.getDate()
+            };
+        }
+        
+        // 年の選択肢を生成（1910年から2065年まで）
+        for (let year = 1910; year <= 2065; year++) {
+            const option = document.createElement('option');
+            option.value = year;
+            option.textContent = year;
+            yearSelect.appendChild(option);
+        }
+        
+        // 月の選択肢を生成
+        for (let month = 1; month <= 12; month++) {
+            const option = document.createElement('option');
+            option.value = month;
+            option.textContent = month;
+            monthSelect.appendChild(option);
+        }
+        
+        // 初期値を当日の日付に設定
+        function setCurrentDateAsDefault() {
+            const currentDate = getCurrentDate();
+            yearSelect.value = currentDate.year;
+            monthSelect.value = currentDate.month;
+            // 日付の選択肢は updateDays() で設定
+            updateDays();
+        }
+        
+        // 日の選択肢を更新する関数
+        function updateDays() {
+            // 現在選択されている年と月
+            const year = parseInt(yearSelect.value);
+            const month = parseInt(monthSelect.value);
+            
+            // 選択されている日を保存
+            const selectedDay = daySelect.value ? parseInt(daySelect.value) : null;
+            
+            // 日の選択肢をクリア
+            daySelect.innerHTML = '<option value="">選択してください</option>';
+            
+            // 月の日数を計算
+            let daysInMonth = 31;
+            if (month === 4 || month === 6 || month === 9 || month === 11) {
+                daysInMonth = 30;
+            } else if (month === 2) {
+                // うるう年の判定
+                daysInMonth = isLeapYear(year) ? 29 : 28;
+            }
+            
+            // 日の選択肢を追加
+            for (let day = 1; day <= daysInMonth; day++) {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = day;
+                daySelect.appendChild(option);
+            }
+            
+            // 以前選択されていた日が有効なら、その値を保持
+            // 初回読み込み時は当日の日付を設定
+            if (selectedDay && selectedDay <= daysInMonth) {
+                daySelect.value = selectedDay;
+            } else if (!selectedDay) {
+                // 当日の日付を取得
+                const currentDate = getCurrentDate();
+                // 選択されている年月が当日と同じなら、当日の日を設定
+                if (year === currentDate.year && month === currentDate.month) {
+                    daySelect.value = currentDate.day;
+                } else {
+                    // 選択されている年月が当日と異なる場合は1日を設定
+                    daySelect.value = 1;
+                }
+            }
+        }
+        
+        // 年または月が変更されたら日の選択肢を更新
+        yearSelect.addEventListener('change', updateDays);
+        monthSelect.addEventListener('change', updateDays);
+        
+        // 初期表示時に当日の日付を設定
+        setCurrentDateAsDefault();
+        
+        // 診断ボタンのクリックイベントを処理
+        document.getElementById('diagnose-button').addEventListener('click', function() {
+            const year = parseInt(yearSelect.value);
+            const month = parseInt(monthSelect.value);
+            const day = parseInt(document.getElementById('day-select').value);
+            
+            // 入力値の検証
+            if (isNaN(year) || isNaN(month) || isNaN(day)) {
+                alert('年月日を選択してください');
+                return;
+            }
+            
+            // うるう年調整の適用
+            const applyLeapYearAdjustment = document.getElementById('leapYearAdjustment').checked;
+            
+            // KIN番号を計算
+            let kinNumber;
+            
+            // 年月日に対応するKIN番号を取得
+            try {
+                kinNumber = getKinNumber(year, month, day, applyLeapYearAdjustment);
+            } catch (e) {
+                alert(e.message);
+                return;
+            }
+            
+            // KIN番号が有効な範囲内かチェック
+            if (kinNumber < 1 || kinNumber > 260) {
+                alert('有効なKIN番号を計算できませんでした');
+                return;
+            }
+            
+            // KIN情報を取得
+            const kinInfo = getKinInfo(kinNumber);
+            
+            // 結果を表示
+            displayResult(kinInfo, year);
+        });
+        
+        // うるう年かどうかを判定する関数
+        function isLeapYear(year) {
+            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+        }
+        
+        // KIN情報の表示形式を整える
+        function getKinInfo(kin) {
+            // KIN番号に対応する情報を取得
+            const kinData = KIN_DESCRIPTIONS[kin];
+            
+            if (!kinData) {
+                return {
+                    number: kin,
+                    name: '不明',
+                    tone: '不明',
+                    wavespell: '不明',
+                    guideKin: null,
+                    oppositeKin: null,
+                    mysticalKin: null,
+                    similarKin1: null,
+                    mirrorKin: null,
+                    absoluteOppositeKin: null,
+                    absoluteExtendedKin: null
+                };
+            }
+            
+            return kinData;
+        }
+        
+        // 結果を表示する関数
+        function displayResult(kinInfo, birthYear) {
+            // 結果コンテナを表示
+            const resultContainer = document.getElementById('result-container');
+            resultContainer.style.display = 'block';
+            
+            // スクロールして結果を表示
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+            
+            // KIN情報を表示
+            document.getElementById('kin-number').textContent = kinInfo.number;
+            document.getElementById('kin-name').textContent = kinInfo.name;
+            document.getElementById('kin-tone').textContent = kinInfo.tone;
+            document.getElementById('kin-wave').textContent = kinInfo.wavespell;
+            
+            // 関連KIN情報を表示
+            const relatedKinHtml = displayRelatedKin(kinInfo, birthYear);
+            document.getElementById('related-kin-info').innerHTML = relatedKinHtml;
+        }
+        
+        // 関連KINを表示する関数
+        function displayRelatedKin(kinData, birthYear) {
+            const relatedKinTypes = [
+                { 
+                    key: 'guideKin', 
+                    label: 'ガイドKIN',
+                    description: 'ガイドKINは、その名の通り「あなたを導いてくれる存在」です。人生の案内役として、あなたの道を照らし、方向性を示してくれます。時には反面教師として現れ、失敗の教訓を先に見せてくれることもあります。困ったときに助けてくれたり、岐路に立っているときに次の道が開けるような一言をくれたりする存在です。'
+                },
+                { 
+                    key: 'oppositeKin', 
+                    label: '反対KIN',
+                    description: '反対KINは「背中合わせの関係」で、見ている景色が全く違う間柄を表します。お互いの性質や性格が正反対であるため、時に衝突しやすい関係性ですが、自分が持っていないものや見えないものを見せてくれる「学びの相手」でもあります。自分の運気が高いときに現れた反対KINの人は大いに助けてくれますが、運気が低いときに現れた人は足を引っ張ることもあるとされています。'
+                },
+                { 
+                    key: 'mysticalKin', 
+                    label: '神秘KIN',
+                    description: '神秘KINは、予期しないアドバイスや出来事を与えてくれる存在です。向かい合っている立ち位置で惹かれ合うことも多く、お互いに刺激を与え合う関係とされています。ソウルメイト的な相手を表し、強く惹かれ合う「運命の人」とも言われています。身近にいると励まし合い、支え合い、刺激し合い、長く良い関係性が期待できる相性です。元々自分が持っている気質が神秘KINに表れるとも言われています。'
+                },
+                { 
+                    key: 'similarKin1', 
+                    label: '類似KIN',
+                    description: '類似KINは「似た者同士」の関係で、価値観や感覚が似ているため自然に理解し合える関係です。一緒にいて違和感のない親友のような存在で、居心地の良さを感じます。赤と白、青と黄色の組み合わせで構成され、もともと同じ惑星に住んでいた神様同士のような関係性とされています。肩を組める友達同士という感じの横並びの関係で、家族の中に類似KINがいることはお互いにとって良いことだとされています。'
+                },
+                { 
+                    key: 'mirrorKin', 
+                    label: '鏡の向こうKIN',
+                    description: '鏡の向こうKINは「もう一人の自分」とも呼ばれ、自分のKINナンバーと足して261になるKINナンバーの人を指します。鏡の向こうに隠されているもう一人の自分のような存在で、自分にないものを補ってくれたり、大切なことに気づかせてくれたりします。自分の隠れた性質や潜在意識を表し、足りない部分や埋もれている才能に気付かせてくれる存在です。出会う確率は5000万分の1と言われるほど稀とされています。'
+                },
+                { 
+                    key: 'absoluteOppositeKin', 
+                    label: '絶対反対KIN',
+                    description: '絶対反対KINは、自分のKIN番号にプラスかマイナス130をした番号を持つ人で、運命が大きく変わるタイミングで出会う存在です。自分と真逆の位置にいる存在で、背中合わせになっているような関係性です。特に強力で、激しい対立や変化を促すエネルギーを持ち、出会うことで大きなターニングポイントや転機が訪れるとされています。見えているものが全く違うので、新たな視点を与えてくれる存在でもあります。'
+                },
+                { 
+                    key: 'absoluteExtendedKin', 
+                    label: '絶対拡張KIN',
+                    description: '絶対拡張KINは、マヤ暦において特別な関係性を持つ存在です。自分の潜在的な可能性や拡張性を示し、新たな視点や気づきをもたらします。この関係性にある人との出会いは、自分の視野を広げ、成長を促す機会となるでしょう。'
+                }
+            ];
+            
+            let tableHtml = '<table class="related-kins-table"><tbody>';
+            
+            relatedKinTypes.forEach(type => {
+                const relatedKin = kinData[type.key];
+                if (relatedKin) {
+                    // ガイドKINと反対KINは特別な処理
+                    let relatedKinInfo;
+                    if (type.key === 'guideKin' || type.key === 'oppositeKin' || type.key === 'mysticalKin') {
+                        relatedKinInfo = relatedKin.solarSeal;
+                    } else {
+                        relatedKinInfo = `KIN ${relatedKin.number}`;
+                    }
+                    
+                    // 生年月日の例を取得（ガイドKINと反対KINの場合はスキップ）
+                    let birthDatesHtml = '';
+                    if (type.key !== 'guideKin' && type.key !== 'oppositeKin' && type.key !== 'mysticalKin' && relatedKin.number) {
+                        const birthDates = findPossibleBirthDates(relatedKin.number, birthYear);
+                        
+                        if (birthDates.length > 0) {
+                            birthDatesHtml = '<div class="birth-dates"><span class="birth-date-label">このKINを持つ人の生年月日:</span> ';
+                            birthDatesHtml += birthDates.map(date => formatDate(date)).join('、');
+                            birthDatesHtml += '</div>';
+                        }
+                    }
+                    
+                    tableHtml += `
+                        <tr>
+                            <td>${type.label}</td>
+                            <td>
+                                ${relatedKinInfo}
+                                <div class="kin-relationship-description">${type.description}</div>
+                                ${birthDatesHtml}
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+            
+            tableHtml += '</tbody></table>';
+            return tableHtml;
+        }
+    </script>
+</body>
+</html>
