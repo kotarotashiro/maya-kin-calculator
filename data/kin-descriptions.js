@@ -64,56 +64,84 @@ function getKinNumber(year, month, day, leapYearAdjust = false) {
 // KIN情報データベース
 const KIN_DESCRIPTIONS = {};
 
+// 紋章と音からKIN番号を逆算するヘルパー関数
+function getKinBySealAndTone(sealIndex, toneIndex) {
+    for (let k = 1; k <= 260; k++) {
+        if ((k - 1) % 20 === sealIndex && (k - 1) % 13 === toneIndex) {
+            return k;
+        }
+    }
+    return null;
+}
+
 // KIN情報を初期化する
 for (let kin = 1; kin <= 260; kin++) {
-    // 太陽の紋章を計算
+    // 太陽の紋章を計算 (0-19)
     const sealIndex = (kin - 1) % 20;
     const solarSeal = solarSeals[sealIndex];
+    const sealNum = sealIndex + 1; // 1-20
     
-    // 銀河の音を計算
+    // 銀河の音を計算 (0-12, 1-13)
     const toneIndex = (kin - 1) % 13;
-    const tone = toneIndex + 1; // 銀河の音 (1-13)
+    const tone = toneIndex + 1; // 1-13
     const galacticTone = galacticTones[toneIndex];
     
-    // ウェーブスペルを計算
-    const wavespellNumber = Math.floor((kin - 1) / 13) + 1;
-    const wavespellSeal = solarSeals[(wavespellNumber - 1) % 20];
+    // ウェーブスペルを計算（そのKINが属する13日サイクルの音1の日の太陽の紋章）
+    const wsStartKin = kin - toneIndex;
+    const wsSealIndex = (wsStartKin - 1) % 20;
+    const wavespellSeal = solarSeals[wsSealIndex];
     
-    // ガイドKINを計算（すべての銀河の音に同じロジック）
-    // 次の紋章のインデックス（現在のインデックス+1、20を超えたら0に戻る）
-    const nextSealIndex = (sealIndex + 1) % 20;
-    // 次の紋章から数えて4番目の紋章のインデックス
-    const guideSealIndex = (nextSealIndex + 3) % 20;
+    // ガイドKINを計算（銀河の音によってステップ数が決まる）
+    let guideStep = 0;
+    if (tone === 1 || tone === 6 || tone === 11) {
+        guideStep = 0; // 自分の紋章と同じ
+    } else if (tone === 2 || tone === 7 || tone === 12) {
+        guideStep = 12; // 12番目
+    } else if (tone === 3 || tone === 8 || tone === 13) {
+        guideStep = 4; // 4番目
+    } else if (tone === 4 || tone === 9) {
+        guideStep = 16; // 16番目
+    } else if (tone === 5 || tone === 10) {
+        guideStep = 8; // 8番目
+    }
+    const guideSealIndex = (sealIndex + guideStep) % 20;
     const guideSeal = solarSeals[guideSealIndex];
-    const guideTone = (toneIndex + 4) % 13 + 1;
-    const guideKin = guideSealIndex + 1 + (guideTone - 1) * 20;
     
-    // 反対KINを計算
-    // 自分の太陽の紋章から数えて11番目の紋章を計算
+    // 反対KINを計算（紋章番号が10番違い・背中合わせ）
     const oppositeSealIndex = (sealIndex + 10) % 20;
     const oppositeSeal = solarSeals[oppositeSealIndex];
-    const oppositeTone = (toneIndex + 11) % 13 + 1;
-    const oppositeKin = oppositeSealIndex + 1 + (oppositeTone - 1) * 20;
     
-    // 神秘KINを計算
+    // 神秘KINを計算（足して21になる紋章ペア。KIN番号なら足して261）
     const mysticalKin = 261 - kin;
+    const mysticalSealIndex = 19 - sealIndex; // 1番(index 0)なら20番(index 19)
+    const mysticalSeal = solarSeals[mysticalSealIndex];
     
-    // 類似KIN1を計算
-    let similarKin1 = kin + 5;
-    while (similarKin1 > 260) similarKin1 -= 260;
+    // 類似KINを計算（足して19になる紋章ペア。19番青い嵐と20番黄色い太陽はペア）
+    let similarSealIndex;
+    if (sealNum === 19) {
+        similarSealIndex = 19; // 黄色い太陽(20番)
+    } else if (sealNum === 20) {
+        similarSealIndex = 18; // 青い嵐(19番)
+    } else {
+        similarSealIndex = (19 - sealNum) - 1;
+    }
+    const similarSeal = solarSeals[similarSealIndex];
+    const similarKin = getKinBySealAndTone(similarSealIndex, toneIndex);
     
-    // 鏡の向こうKINを計算
-    const mirrorSealIndex = (19 - sealIndex) % 20;
-    const mirrorKin = (toneIndex * 20) + mirrorSealIndex + 1;
+    // 鏡の向こうKINを計算（足して261になるKINナンバー）
+    const mirrorKin = 261 - kin;
+    const mirrorSealIndex = (mirrorKin - 1) % 20;
+    const mirrorSeal = solarSeals[mirrorSealIndex];
+    const mirrorTone = (mirrorKin - 1) % 13 + 1;
     
-    // 絶対反対KINを計算（旧ロジックを維持）
-    const wavespellPosition = (kin - 1) % 13;
-    const wavespellStart = kin - wavespellPosition;
-    const oldOppositeKin = wavespellStart + 12 - wavespellPosition;
-    const absoluteOppositeKin = 261 - oldOppositeKin;
+    // 絶対反対KINを計算（KIN番号 ± 130）
+    const absoluteOppositeKin = kin <= 130 ? kin + 130 : kin - 130;
+    const absoluteOppositeSealIndex = (absoluteOppositeKin - 1) % 20;
+    const absoluteOppositeSeal = solarSeals[absoluteOppositeSealIndex];
+    const absoluteOppositeTone = (absoluteOppositeKin - 1) % 13 + 1;
     
-    // 絶対拡張KINを計算
-    const absoluteExtendedKin = 261 - mysticalKin;
+    // 絶対拡張KINを計算（19の倍数）
+    const isExtended = kin % 19 === 0;
     
     // KIN情報をデータベースに追加
     KIN_DESCRIPTIONS[kin] = {
@@ -123,38 +151,39 @@ for (let kin = 1; kin <= 260; kin++) {
         wavespell: wavespellSeal,
         guideKin: {
             solarSeal: guideSeal,
-            tone: null, // ガイドKINは太陽の紋章のみを使用
+            tone: null,
             number: null
         },
         oppositeKin: {
             solarSeal: oppositeSeal,
-            tone: null, // 反対KINは太陽の紋章のみを使用
+            tone: null,
             number: null
         },
         mysticalKin: {
             number: mysticalKin,
-            solarSeal: solarSeals[(mysticalKin - 1) % 20],
+            solarSeal: mysticalSeal,
             tone: (mysticalKin - 1) % 13 + 1
         },
         similarKin1: {
-            number: similarKin1,
-            solarSeal: solarSeals[(similarKin1 - 1) % 20],
-            tone: (similarKin1 - 1) % 13 + 1
+            number: similarKin,
+            solarSeal: similarSeal,
+            tone: tone
         },
         mirrorKin: {
             number: mirrorKin,
-            solarSeal: solarSeals[(mirrorKin - 1) % 20],
-            tone: (mirrorKin - 1) % 13 + 1
+            solarSeal: mirrorSeal,
+            tone: mirrorTone
         },
         absoluteOppositeKin: {
             number: absoluteOppositeKin,
-            solarSeal: solarSeals[(absoluteOppositeKin - 1) % 20],
-            tone: (absoluteOppositeKin - 1) % 13 + 1
+            solarSeal: absoluteOppositeSeal,
+            tone: absoluteOppositeTone
         },
         absoluteExtendedKin: {
-            number: absoluteExtendedKin,
-            solarSeal: solarSeals[(absoluteExtendedKin - 1) % 20],
-            tone: (absoluteExtendedKin - 1) % 13 + 1
+            number: isExtended ? kin : null,
+            isExtended: isExtended,
+            solarSeal: isExtended ? solarSeal : null,
+            tone: isExtended ? tone : null
         }
     };
 }

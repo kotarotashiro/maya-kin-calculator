@@ -317,21 +317,28 @@
             relatedKinTypes.forEach(type => {
                 const relatedKin = kinData[type.key];
                 if (relatedKin) {
-                    // ガイドKINと反対KINは特別な処理
                     let relatedKinInfo;
-                    if (type.key === 'guideKin' || type.key === 'oppositeKin' || type.key === 'mysticalKin') {
-                        relatedKinInfo = relatedKin.solarSeal;
+                    if (type.key === 'guideKin' || type.key === 'oppositeKin') {
+                        relatedKinInfo = `<strong>${relatedKin.solarSeal}</strong>`;
+                    } else if (type.key === 'absoluteExtendedKin') {
+                        if (relatedKin.isExtended) {
+                            relatedKinInfo = `<strong style="color: #e67e22;">★ あなたは絶対拡張KINの持ち主です！（KIN ${relatedKin.number}）</strong>`;
+                        } else {
+                            relatedKinInfo = `<span>該当なし（絶対拡張KINは19の倍数にあたる特別なKINです）</span>`;
+                        }
+                    } else if (relatedKin.number) {
+                        relatedKinInfo = `<strong>KIN ${relatedKin.number}（${relatedKin.solarSeal}）</strong>`;
                     } else {
-                        relatedKinInfo = `KIN ${relatedKin.number}`;
+                        relatedKinInfo = `<strong>${relatedKin.solarSeal}</strong>`;
                     }
                     
-                    // 生年月日の例を取得（ガイドKINと反対KINの場合はスキップ）
+                    // 生年月日の例を取得（KIN番号があり、絶対拡張KIN以外で該当する場合）
                     let birthDatesHtml = '';
-                    if (type.key !== 'guideKin' && type.key !== 'oppositeKin' && type.key !== 'mysticalKin' && relatedKin.number) {
+                    if (type.key !== 'guideKin' && type.key !== 'oppositeKin' && type.key !== 'absoluteExtendedKin' && relatedKin.number) {
                         const birthDates = findPossibleBirthDates(relatedKin.number, birthYear);
                         
                         if (birthDates.length > 0) {
-                            birthDatesHtml = '<div class="birth-dates"><span class="birth-date-label">このKINを持つ人の生年月日:</span> ';
+                            birthDatesHtml = '<div class="birth-dates"><span class="birth-date-label">このKINを持つ人の生年月日（例）:</span> ';
                             birthDatesHtml += birthDates.map(date => formatDate(date)).join('、');
                             birthDatesHtml += '</div>';
                         }
