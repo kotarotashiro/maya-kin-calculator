@@ -114,6 +114,7 @@
             return { ok: false, message: 'invalid result' };
         }
 
+        if (root.StageShareUI && typeof root.StageShareUI.close === 'function') root.StageShareUI.close();
         UI.showError('');
         UI.writeForm(inp);
         state.running = true;

@@ -73,7 +73,7 @@
     function buildStageUrl(baseHref, config, opts) {
         const base = resolveBase(baseHref);
         if (!base.ok) return '';
-        const c = normalizeConfig(config).config;
+        const c = normalizeConfig(config, opts && opts.themeIds).config;
         const u = new URL(base.url);
         const sp = new URLSearchParams();
         sp.set('theme', c.theme);
@@ -99,10 +99,10 @@
      */
     function buildIframeCode(baseHref, config, opts) {
         const o = opts || {};
-        const src = buildStageUrl(baseHref, config, { embed: true });
+        const src = buildStageUrl(baseHref, config, { embed: true, themeIds: o.themeIds });
         if (!src) return '';
         const height = clampHeight(o.height);
-        const c = normalizeConfig(config).config;
+        const c = normalizeConfig(config, o.themeIds).config;
         const title = (c.brand ? c.brand + ' ' : '') + 'マヤ暦KIN診断';
         const iframe = '<iframe id="' + IFRAME_ID + '" src="' + escapeHtml(src) + '"'
             + ' title="' + escapeHtml(title) + '"'

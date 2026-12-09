@@ -10,7 +10,7 @@
 
     const W = 1080;
     const H = 1920;
-    const CTRL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g;
+    const CTRL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g;
     const NO_START = '、。，．,.）」』】〕〉》！？!?ー・：；ゝゞぅぃぇぉっゃゅょァィゥェォッャュョ…';
     const NO_END = '（「『【〔〈《(';
     const FONT_WAIT_MS = 1500;

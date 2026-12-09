@@ -120,12 +120,12 @@ test('d) 長すぎる屋号・message・script・絵文字・制御文字でも�
     evil.keywords = ['<b>x</b>'.repeat(10), '😀'.repeat(40), 'キーワード'.repeat(20), 'k', '5つ目は出ない'];
     evil.rarity.tags = [{ id: 'a', label: 'とても長いタグの名前'.repeat(5) }, { id: 'b', label: '<script>' }, { id: 'c', label: 'x' }, { id: 'd', label: '4つ目' }];
     evil.badge = 'KIN ' + '9'.repeat(100);
-    const brands = ['屋'.repeat(200), '〇'.repeat(30), 'W'.repeat(30), 'a\u0000b‮c​d😀'.repeat(8), '<script>alert(1)</script>'];
+    const brands = ['屋'.repeat(200), '〇'.repeat(30), 'W'.repeat(30), 'a\u0000b\u202ec\u200bd😀'.repeat(8), '<script>alert(1)</script>'];
     for (const themeId of THEMES) {
         brands.forEach((brand) => assertInside(drawFake(evil, { themeId, brand }), `${themeId} brand=${brand.slice(0, 8)}`));
-        const f = drawFake(evil, { themeId, brand: 'a\u0000b‮c' });
+        const f = drawFake(evil, { themeId, brand: 'a\u0000b\u202ec' });
         assert.ok(joined(f).includes('提供 abc'), '制御文字は除かれる');
-        assert.ok(!/[\u0000-\u0008‮​]/.test(joined(f)));
+        assert.ok(!/[\u0000-\u0008\u202e\u200b]/.test(joined(f)));
         assert.ok(f.fills().some((t) => t.text.endsWith('…')), themeId + ': 溢れた行は … で終わる');
     }
     // 壊れた入力でも例外にならない

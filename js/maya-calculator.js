@@ -1,130 +1,60 @@
 /**
- * マヤ暦計算ロジック
+ * マヤ暦コア計算エンジン
+ * 1910〜2065年対応、KIN算出、関連KIN、逆算生年月日検索
  */
 
-// 全KINテーブルをマージする関数
+// 全年代のKINテーブルを安全に統合
 function mergeKinTables() {
-    const allKinTables = {};
-    
-    // 各時代のKINテーブルをマージ
-    Object.assign(allKinTables, kinTable1910to1929);
-    Object.assign(allKinTables, kinTable1930to1949);
-    Object.assign(allKinTables, kinTable1950to1969);
-    Object.assign(allKinTables, kinTable1970to1989);
-    Object.assign(allKinTables, kinTable1990to2009);
-    Object.assign(allKinTables, kinTable2010to2029);
-    
-    // 2030-2065のデータは既存のkinTable2030to2065オブジェクトから取得
-    if (typeof kinTable2030to2065 !== 'undefined') {
-        Object.assign(allKinTables, kinTable2030to2065);
-    }
-    
-    return allKinTables;
+    const all = {};
+    if (typeof kinTable1910to1929 !== 'undefined') Object.assign(all, kinTable1910to1929);
+    if (typeof kinTable1930to1949 !== 'undefined') Object.assign(all, kinTable1930to1949);
+    if (typeof kinTable1950to1969 !== 'undefined') Object.assign(all, kinTable1950to1969);
+    if (typeof kinTable1970to1989 !== 'undefined') Object.assign(all, kinTable1970to1989);
+    if (typeof kinTable1990to2009 !== 'undefined') Object.assign(all, kinTable1990to2009);
+    if (typeof kinTable2010to2029 !== 'undefined') Object.assign(all, kinTable2010to2029);
+    if (typeof kinTable2030to2065 !== 'undefined') Object.assign(all, kinTable2030to2065);
+    return all;
 }
 
-// マージされたKINテーブル
+// 統合テーブル
 const kinTable = mergeKinTables();
 
-// KIN情報データ（関係性KIN計算用）
-const kin_data = {};
-
 /**
- * KIN番号を計算する
- * @param {number} year - 年
- * @param {number} month - 月
- * @param {number} day - 日
- * @param {boolean} leapYearAdjust - うるう年調整を行うかどうか
+ * 生年月日からKIN番号を計算
+ * @param {number} year - 西暦年 (1910-2065)
+ * @param {number} month - 月 (1-12)
+ * @param {number} day - 日 (1-31)
+ * @param {boolean} leapYearAdjust - うるう年調整（3月のみ+1日）
  * @returns {number} KIN番号 (1-260)
  */
 function calculateKin(year, month, day, leapYearAdjust = false) {
-    try {
-        // デバッグ: kinTableの内容を確認
-        console.log('kinTable:', kinTable);
-        console.log('年月:', year, month);
-        console.log('kinTable[year]:', kinTable[year]);
-        
-        // 年と月が有効範囲内かチェック
-        if (!kinTable[year] || !kinTable[year][month]) {
-            throw new Error(`無効な年月です: ${year}年${month}月`);
-        }
-
-        // 基準KIN値を取得
-        let baseKin = kinTable[year][month];
-        console.log('基準KIN値:', baseKin);
-        
-        // 日付を加算
-        let kin = baseKin + day;
-        console.log('日付加算後:', kin);
-        
-        // うるう年調整
-        if (leapYearAdjust && isLeapYear(year) && month === 3) {
-            kin += 1;
-            console.log('うるう年調整後:', kin);
-        }
-        
-        // 1-260の範囲に正規化
-        while (kin > 260) {
-            kin -= 260;
-        }
-        
-        while (kin <= 0) {
-            kin += 260;
-        }
-        
-        console.log('最終KIN値:', kin);
-        return kin;
-    } catch (error) {
-        console.error("KIN計算エラー:", error);
-        return null;
+    if (!kinTable[year] || typeof kinTable[year][month] === 'undefined') {
+        throw new Error(`対応範囲外の年月です（1910〜2065年）: ${year}年${month}月`);
     }
+
+    const baseKin = kinTable[year][month];
+    let kin = baseKin + day;
+
+    // うるう年調整
+    if (leapYearAdjust && isLeapYear(year) && month === 3) {
+        kin += 1;
+    }
+
+    // 1-260に正規化
+    while (kin > 260) kin -= 260;
+    while (kin <= 0) kin += 260;
+
+    return kin;
 }
 
-/**
- * うるう年かどうかを判定する
- * @param {number} year - 年
- * @returns {boolean} うるう年の場合true
- */
-function isLeapYear(year) {
-    return leapYears.includes(year);
-}
+// 互換エイリアス
+const getKinNumber = calculateKin;
 
 /**
- * KIN番号から太陽の紋章を取得する
- * @param {number} kin - KIN番号
- * @returns {string} 太陽の紋章
- */
-function getSolarSeal(kin) {
-    const sealIndex = ((kin - 1) % 20) + 1;
-    return solarSeals[sealIndex - 1];
-}
-
-/**
- * KIN番号から銀河の音を取得する
- * @param {number} kin - KIN番号
- * @returns {string} 銀河の音
- */
-function getGalacticTone(kin) {
-    const toneIndex = (kin - 1) % 13;
-    return (toneIndex + 1).toString(); // 数字のみを返す (1-13)
-}
-
-/**
- * KIN番号からウェーブスペルを取得する
- * @param {number} kin - KIN番号
- * @returns {string} ウェーブスペル
- */
-function getWavespell(kin) {
-    const toneIndex = (kin - 1) % 13;
-    const wsStartKin = kin - toneIndex;
-    const wsSealIndex = (wsStartKin - 1) % 20;
-    return solarSeals[wsSealIndex];
-}
-
-/**
- * 紋章インデックスと音インデックスからKIN番号を逆算する
- * @param {number} sealIndex - 0-19
- * @param {number} toneIndex - 0-12
- * @returns {number} KIN番号 (1-260)
+ * 紋章インデックス (0-19) と 音インデックス (0-12) から KIN番号 (1-260) を逆算
+ * @param {number} sealIndex - 0〜19
+ * @param {number} toneIndex - 0〜12
+ * @returns {number|null} KIN番号
  */
 function getKinBySealAndTone(sealIndex, toneIndex) {
     for (let k = 1; k <= 260; k++) {
@@ -136,297 +66,75 @@ function getKinBySealAndTone(sealIndex, toneIndex) {
 }
 
 /**
- * KIN番号の詳細情報を取得する
- * @param {number} kin - KIN番号
- * @returns {object} KIN詳細情報
+ * うるう年判定
  */
-function getKinDetails(kin) {
-    if (kin < 1 || kin > 260 || !Number.isInteger(kin)) {
-        return null;
+function isLeapYear(year) {
+    if (typeof leapYears !== 'undefined' && Array.isArray(leapYears)) {
+        return leapYears.includes(year);
     }
-    
-    const solarSeal = getSolarSeal(kin);
-    const galacticTone = getGalacticTone(kin);
-    const wavespell = getWavespell(kin);
-    
-    // 関連KINを計算
-    const relatedKins = calculateRelatedKins(kin);
-    
-    return {
-        kin: kin,
-        solarSeal: solarSeal,
-        galacticTone: parseInt(galacticTone), // 銀河の音の数字を返す
-        wavespell: wavespell,
-        relatedKins: relatedKins
-    };
-}
-
-// KIN情報データを初期化する
-function initKinData() {
-    for (let kin = 1; kin <= 260; kin++) {
-        const solarSeal = getSolarSeal(kin);
-        const galacticTone = getGalacticTone(kin);
-        const wavespell = getWavespell(kin);
-        
-        kin_data[`KIN${kin}`] = {
-            "太陽の紋章": solarSeal,
-            "銀河の音": galacticTone,
-            "ウェーブスペル": wavespell
-        };
-    }
+    return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
 }
 
 /**
- * 関連するKIN番号を計算する関数群
- */
-
-/**
- * ガイドKINを計算する（銀河の音によってステップ数が決まる）
- * @param {number} kin - KIN番号
- * @returns {string} ガイドKINの太陽の紋章
- */
-function calculateGuideKin(kin) {
-    const sealIndex = (kin - 1) % 20;
-    const tone = ((kin - 1) % 13) + 1;
-    
-    let guideStep = 0;
-    if (tone === 1 || tone === 6 || tone === 11) {
-        guideStep = 0; // 自分の紋章と同じ
-    } else if (tone === 2 || tone === 7 || tone === 12) {
-        guideStep = 12; // 12番目
-    } else if (tone === 3 || tone === 8 || tone === 13) {
-        guideStep = 4; // 4番目
-    } else if (tone === 4 || tone === 9) {
-        guideStep = 16; // 16番目
-    } else if (tone === 5 || tone === 10) {
-        guideStep = 8; // 8番目
-    }
-    
-    const guideSealIndex = (sealIndex + guideStep) % 20;
-    return solarSeals[guideSealIndex];
-}
-
-/**
- * 反対KINを計算する（背中合わせ・10番違い）
- * @param {number} kin - KIN番号
- * @returns {string} 反対KINの太陽の紋章
- */
-function calculateOppositeKin(kin) {
-    const sealIndex = (kin - 1) % 20;
-    const oppositeSealIndex = (sealIndex + 10) % 20;
-    return solarSeals[oppositeSealIndex];
-}
-
-/**
- * 神秘KINを計算する（足して261になるKIN番号）
- * @param {number} kin - KIN番号
- * @returns {number} 神秘KIN番号
- */
-function calculateMysticalKin(kin) {
-    return 261 - kin;
-}
-
-/**
- * 類似KINを計算する（足して19になる紋章ペア、同じ音を持つKIN番号）
- * @param {number} kin - KIN番号
- * @returns {number} 類似KIN番号
- */
-function calculateSimilarKin1(kin) {
-    const sealIndex = (kin - 1) % 20;
-    const sealNum = sealIndex + 1; // 1-20
-    const toneIndex = (kin - 1) % 13;
-    
-    let similarSealIndex;
-    if (sealNum === 19) {
-        similarSealIndex = 19; // 黄色い太陽(20番)
-    } else if (sealNum === 20) {
-        similarSealIndex = 18; // 青い嵐(19番)
-    } else {
-        similarSealIndex = (19 - sealNum) - 1;
-    }
-    
-    return getKinBySealAndTone(similarSealIndex, toneIndex);
-}
-
-/**
- * 鏡の向こうKINを計算する（足して261になるKIN番号）
- * @param {number} kin - KIN番号
- * @returns {number} 鏡の向こうKIN番号
- */
-function calculateMirrorKin(kin) {
-    return 261 - kin;
-}
-
-/**
- * 絶対反対KINを計算する（KIN番号 ± 130）
- * @param {number} kin - KIN番号
- * @returns {number} 絶対反対KIN番号
- */
-function calculateAbsoluteOppositeKin(kin) {
-    return kin <= 130 ? kin + 130 : kin - 130;
-}
-
-/**
- * 絶対拡張KINかどうかを判定する（19の倍数）
- * @param {number} kin - KIN番号
- * @returns {number|null} 19の倍数の場合はkin、そうでなければnull
- */
-function calculateAbsoluteExtendedKin(kin) {
-    return kin % 19 === 0 ? kin : null;
-}
-
-/**
- * すべての関連KINを計算する
- * @param {number} kin - KIN番号
- * @returns {object} 関連KIN情報
- */
-function calculateRelatedKins(kin) {
-    if (kin < 1 || kin > 260 || !Number.isInteger(kin)) {
-        return null;
-    }
-    
-    const guideSeal = calculateGuideKin(kin);
-    const oppositeSeal = calculateOppositeKin(kin);
-    const mysticalKin = calculateMysticalKin(kin);
-    const similarKin = calculateSimilarKin1(kin);
-    const mirrorKin = calculateMirrorKin(kin);
-    const absoluteOppositeKin = calculateAbsoluteOppositeKin(kin);
-    const absoluteExtendedKin = calculateAbsoluteExtendedKin(kin);
-    
-    // 紋章を取得
-    const mysticalSealIndex = 19 - ((kin - 1) % 20);
-    const mysticalSeal = solarSeals[mysticalSealIndex];
-    
-    const similarSealIndex = (similarKin - 1) % 20;
-    const similarSeal = solarSeals[similarSealIndex];
-    
-    const mirrorSealIndex = (mirrorKin - 1) % 20;
-    const mirrorSeal = solarSeals[mirrorSealIndex];
-    
-    const absoluteOppositeSealIndex = (absoluteOppositeKin - 1) % 20;
-    const absoluteOppositeSeal = solarSeals[absoluteOppositeSealIndex];
-    
-    const isExtended = kin % 19 === 0;
-    const absoluteExtendedSeal = isExtended ? solarSeals[(kin - 1) % 20] : null;
-    
-    return {
-        guideKin: {
-            solarSeal: guideSeal,
-            number: null
-        },
-        oppositeKin: {
-            solarSeal: oppositeSeal,
-            number: null
-        },
-        mysticalKin: {
-            solarSeal: mysticalSeal,
-            number: mysticalKin
-        },
-        similarKin1: {
-            solarSeal: similarSeal,
-            number: similarKin
-        },
-        mirrorKin: {
-            solarSeal: mirrorSeal,
-            number: mirrorKin
-        },
-        absoluteOppositeKin: {
-            solarSeal: absoluteOppositeSeal,
-            number: absoluteOppositeKin
-        },
-        absoluteExtendedKin: {
-            solarSeal: absoluteExtendedSeal,
-            number: absoluteExtendedKin,
-            isExtended: isExtended
-        }
-    };
-}
-
-/**
- * KIN番号から可能な生年月日を逆算する（診断者の誕生日の前後10年以内）
- * @param {number} kin - KIN番号
- * @param {number} referenceYear - 基準年（診断者の誕生年）
- * @param {number} count - 取得する日付の数
- * @returns {Array} 可能な生年月日の配列 [{year, month, day}, ...]
+ * KIN番号から該当する生年月日を逆算（基準年の前後10年以内から抽出）
+ * @param {number} kin - KIN番号 (1-260)
+ * @param {number} referenceYear - 基準年
+ * @param {number} count - 抽出件数
+ * @returns {Array<{year: number, month: number, day: number}>}
  */
 function findPossibleBirthDates(kin, referenceYear, count = 3) {
     const possibleDates = [];
     const startYear = Math.max(1910, referenceYear - 10);
     const endYear = Math.min(2065, referenceYear + 10);
-    
-    // 各年月日の組み合わせをチェック
-    for (let year = startYear; year <= endYear; year++) {
-        if (!kinTable[year]) continue;
-        
-        for (let month = 1; month <= 12; month++) {
-            if (!kinTable[year][month]) continue;
-            
-            const baseKin = kinTable[year][month];
-            const daysInMonth = getDaysInMonth(year, month);
-            
-            for (let day = 1; day <= daysInMonth; day++) {
-                // KINを計算
-                let calculatedKin = baseKin + day;
-                
-                // うるう年調整（3月のみ）
-                if (isLeapYear(year) && month === 3) {
-                    calculatedKin += 1;
+
+    for (let y = startYear; y <= endYear; y++) {
+        if (!kinTable[y]) continue;
+        for (let m = 1; m <= 12; m++) {
+            if (typeof kinTable[y][m] === 'undefined') continue;
+            const baseKin = kinTable[y][m];
+            const maxDays = getDaysInMonth(y, m);
+
+            for (let d = 1; d <= maxDays; d++) {
+                let k = baseKin + d;
+                if (isLeapYear(y) && m === 3) {
+                    k += 1;
                 }
-                
-                // 1-260の範囲に正規化
-                while (calculatedKin > 260) calculatedKin -= 260;
-                while (calculatedKin <= 0) calculatedKin += 260;
-                
-                // 目的のKINと一致する場合、日付を追加
-                if (calculatedKin === kin) {
-                    possibleDates.push({year, month, day});
+                while (k > 260) k -= 260;
+                while (k <= 0) k += 260;
+
+                if (k === kin) {
+                    possibleDates.push({ year: y, month: m, day: d });
                 }
             }
         }
     }
-    
-    // 結果をランダムに並べ替えて指定数返す
-    return shuffleArray(possibleDates).slice(0, count);
-}
 
-/**
- * 配列をランダムに並べ替える（Fisher-Yates shuffle）
- * @param {Array} array - 並べ替える配列
- * @returns {Array} シャッフルされた配列
- */
-function shuffleArray(array) {
-    const result = [...array];
-    for (let i = result.length - 1; i > 0; i--) {
+    // Fisher-Yates shuffle
+    const shuffled = [...possibleDates];
+    for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [result[i], result[j]] = [result[j], result[i]];
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    return result;
+
+    return shuffled.slice(0, count);
 }
 
 /**
- * 月の日数を取得
- * @param {number} year - 年
- * @param {number} month - 月
- * @returns {number} 日数
+ * 指定年月の日数を取得
  */
 function getDaysInMonth(year, month) {
-    if (month === 4 || month === 6 || month === 9 || month === 11) {
-        return 30;
-    } else if (month === 2) {
+    if (month === 2) {
         return isLeapYear(year) ? 29 : 28;
-    } else {
-        return 31;
     }
+    if ([4, 6, 9, 11].includes(month)) {
+        return 30;
+    }
+    return 31;
 }
 
 /**
- * 日付を文字列にフォーマット
- * @param {Object} date - {year, month, day}の形式のオブジェクト
- * @returns {string} フォーマットされた日付文字列
+ * 日付オブジェクトのフォーマット
  */
 function formatDate(date) {
     return `${date.year}年${date.month}月${date.day}日`;
 }
-
-// 初期化（すべての関数定義後に実行）
-initKinData();

@@ -52,6 +52,7 @@
             }
             return true;
         } catch (e) {
+            if (!bus) { ctx = null; master = null; bus = null; }
             return false;
         }
     }
@@ -126,7 +127,10 @@
         play(name, opts) {
             if (muted || !ctx || typeof sounds[name] !== 'function') return false;
             try {
-                if (ctx.state === 'suspended') ctx.resume();
+                if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+                    const p = ctx.resume();
+                    if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
                 sounds[name](api, opts || {});
                 return true;
             } catch (e) {

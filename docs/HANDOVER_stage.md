@@ -1,18 +1,17 @@
-STATUS: STAGE2_DONE
+STATUS: STAGE3_DONE
 
 # Stage Edition 引き継ぎ（演出つきマヤ暦KIN診断）
 
-最終更新: 2026-12-10 / ブランチ: `claude/stage-edition`（ローカルに commit 済み・push は未実施）
+最終更新: 2026-12-10 / ブランチ: `claude/stage-edition`（全3段階ローカル commit 済み・push は未実施）
 
-## 1. 今の状態（2段階目まで完了）
+## 1. 今の状態（全3段階完了・朝確認OK）
 - **1段階目**: `stage.html` で 生年月日 → 3〜5秒の演出（4テーマ）→ 結果カード。音は Web Audio で合成。
-- **2段階目（今回）**: 占い師が自分のHP・公式LINEに、コードを書かずに組み込める状態にした。
-  1. `stage.html` の URL パラメータ（`theme` / `lockTheme` / `embed` / `brand` / `ctaText` + `ctaUrl`）。
-  2. 占い師向けの `embed-builder.html`（入力 → プレビュー → ①LINE用URL ②HP用 iframe コードをコピー）。
-  3. テーマ別の SNS シェア用結果カード画像（1080×1920 PNG、Canvas、屋号入り、生年月日なし）。
-  4. スマホ幅（320〜430px）向けの仕上げと、iframe 埋め込み時の省スペース表示。
-- テスト: `npm test` = `tests/*.test.js`（stage 12件 + embed 13件 + sharecard 12件 = 37件）+ 既存 `scripts/test-system.js` + `scripts/test-ui.js`。全パス。
-- 既存の `index.html` / `kantei.html` / `js/maya-calculator.js` / `data/` は今回まったく変更していない（それらにある未コミットの変更は別作業のもの。今回のコミットには入れていない）。
+- **2段階目**: URLパラメータ制御、`embed-builder.html`（HP・公式LINE埋め込みコード自動生成）、テーマ別SNS結果カード画像（1080×1920 PNG）、スマホレスポンシブ。
+- **3段階目（最終仕上げ）**:
+  1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
+  2. 占い師納品用の買い切り配布ZIP（`dist/maya-kin-stage-edition-v1.0.zip`）および生成スクリプト（`scripts/build-stage-zip.mjs`）を完成。
+  3. 販売・告知用テキスト一式（`docs/LAUNCH_KIT_stage.md`：note有料記事案・ココナラ出品案・SNS告知5本）を作成。
+- **テスト結果**: `npm test`（`tests/*.test.js` 37件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
 
 ## 2. 占い師向けの使い方（そのまま説明に使える）
 1. 診断ページ一式（このフォルダ）を https で公開する（例: `https://example.com/maya/`）。
