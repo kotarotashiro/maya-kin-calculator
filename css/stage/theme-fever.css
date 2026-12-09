@@ -1,0 +1,95 @@
+/* テーマ: 激アツ確変（黒 x 赤 x 金。点滅は1秒に3回以下） */
+body[data-theme="fever"] {
+    --scheme: dark;
+    --bg-fallback: #120505;
+    --ink: #fff;
+    --muted: rgba(255, 255, 255, .68);
+    --accent-ui: #ffd23f;
+    --focus: #ffd23f;
+    --font-display: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    --font-body: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    --font-en: "Noto Sans JP", "Arial Black", sans-serif;
+    --ctl-bg: rgba(20, 4, 4, .72);
+    --ctl-border: #ff5a2a;
+    --ctl-ink: #ffd23f;
+    --panel-bg: linear-gradient(180deg, rgba(40, 6, 6, .82), rgba(14, 2, 2, .88));
+    --panel-border: #ff5a2a;
+    --panel-radius: 10px;
+    --panel-shadow: 0 0 28px rgba(255, 70, 30, .35), inset 0 0 30px rgba(255, 70, 30, .12);
+    --field-bg: rgba(0, 0, 0, .55);
+    --field-border: rgba(255, 140, 70, .6);
+    --field-radius: 6px;
+    --btn-bg: linear-gradient(180deg, #ff5a2a, #d0160f);
+    --btn-ink: #fff;
+    --btn-radius: 8px;
+    --btn-shadow: 0 0 26px rgba(255, 80, 40, .6), inset 0 2px 0 rgba(255, 255, 255, .35), 0 5px 0 #7a0a06;
+    --ghost-border: #ff5a2a;
+    --chip-bg: rgba(20, 4, 4, .7);
+    --chip-border: rgba(255, 120, 60, .7);
+    --chip-on-bg: linear-gradient(180deg, #ffd23f, #ff9a1f);
+    --chip-on-ink: #2a0500;
+    --card-bg: linear-gradient(180deg, #230606, #0d0202);
+    --card-border: #ffd23f;
+    --card-radius: 10px;
+    --card-shadow: 0 0 36px rgba(255, 80, 40, .5), inset 0 0 40px rgba(255, 60, 30, .18);
+    --quote-bg: rgba(255, 255, 255, .07);
+    --kw-bg: rgba(255, 90, 42, .15);
+    --kw-border: rgba(255, 140, 70, .7);
+    --tag-bg: linear-gradient(135deg, #ff3d2e, #ff9a1f);
+    --tag-ink: #fff;
+    --rule: rgba(255, 140, 70, .35);
+}
+.bg-fever {
+    background:
+        radial-gradient(ellipse 80% 50% at 50% 105%, rgba(255, 60, 20, .55), transparent 70%),
+        repeating-linear-gradient(115deg, rgba(255, 70, 30, .07) 0 18px, transparent 18px 38px),
+        linear-gradient(180deg, #1a0606 0%, #0b0202 100%);
+}
+body[data-theme="fever"] .hero-title {
+    font-weight: 900; font-style: italic; letter-spacing: .02em;
+    background: linear-gradient(180deg, #fff 25%, #ffd23f 55%, #ff5a2a 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 80, 40, .55));
+}
+body[data-theme="fever"] .btn-primary { font-weight: 900; font-style: italic; letter-spacing: .14em; }
+body[data-theme="fever"] .rc-title { font-weight: 900; font-style: italic; text-shadow: 0 0 18px rgba(255, 90, 40, .7); }
+body[data-theme="fever"] .rc-rank { font-size: 22px; padding: 4px 14px; border-width: 2px; }
+body[data-theme="fever"] .result-card[data-rank="R"] .rc-rank { color: #e8e8f0; }
+body[data-theme="fever"] .result-card[data-rank="SR"] .rc-rank { color: #7fe7ff; box-shadow: 0 0 14px rgba(127, 231, 255, .6); }
+body[data-theme="fever"] .result-card[data-rank="SSR"] .rc-rank { color: #ffd23f; box-shadow: 0 0 16px rgba(255, 210, 63, .7); }
+body[data-theme="fever"] .result-card[data-rank="UR"] .rc-rank { color: #fff; border-image: linear-gradient(120deg, #ff3b3b, #ffb13b, #fff23b, #3bff6e, #3bb5ff, #b43bff) 1; box-shadow: 0 0 18px rgba(255, 120, 200, .6); }
+
+/* ---- 演出 ---- */
+.fv-wrap { position: relative; width: 100%; height: 440px; display: grid; grid-template-rows: auto 190px auto; justify-items: center; align-content: center; align-items: center; row-gap: 8px; }
+.fv-rays {
+    position: absolute; left: 50%; top: 50%; width: 440px; height: 440px; margin: -220px 0 0 -220px; pointer-events: none;
+    background: repeating-conic-gradient(rgba(255, 110, 40, .16) 0 7deg, transparent 7deg 15deg);
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 15%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 15%, transparent 100%);
+    animation: fvSpin 14s linear infinite;
+}
+@keyframes fvSpin { to { transform: rotate(360deg); } }
+.fv-count, .fv-rank { grid-row: 2; grid-column: 1; position: relative; font: 900 150px/1 var(--font-en); font-style: italic; padding: 0 .12em; }
+.fv-count { background: linear-gradient(180deg, #fff 30%, #ffd23f 70%, #ff5a2a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(255, 90, 40, .8)); }
+.fv-count.is-pop { animation: fvPop .42s cubic-bezier(.2, 1.3, .4, 1) both; }
+.fv-count.is-gone { visibility: hidden; }
+@keyframes fvPop { from { transform: scale(2.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.fv-label { grid-row: 1; position: relative; font: 900 14px var(--font-en); letter-spacing: .4em; color: #ffd23f; opacity: 0; transition: opacity .3s; }
+.is-reveal .fv-label { opacity: 1; }
+.fv-label.is-hot { font-size: 28px; letter-spacing: .14em; color: #ff4d3a; text-shadow: 0 0 16px rgba(255, 70, 40, .85), 0 0 2px #fff; animation: fvPop .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+.fv-rank { opacity: 0; font-size: 140px; letter-spacing: .02em; }
+.is-reveal .fv-rank { opacity: 1; }
+.fv-rank.is-bump { animation: fvBump .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes fvBump { from { transform: scale(1.8) rotate(-4deg); } to { transform: scale(1) rotate(0); } }
+.fv-rank[data-rank="R"] { color: #e8e8f0; text-shadow: 0 0 22px rgba(255, 255, 255, .5); }
+.fv-rank[data-rank="SR"] { color: #7fe7ff; text-shadow: 0 0 28px rgba(127, 231, 255, .85); }
+.fv-rank[data-rank="SSR"] { color: #ffd23f; text-shadow: 0 0 30px rgba(255, 210, 63, .9); }
+.fv-rank[data-rank="UR"] {
+    background: linear-gradient(100deg, #ff3b3b, #ffb13b, #fff23b, #3bff6e, #3bb5ff, #b43bff, #ff3b3b); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 20px rgba(255, 255, 255, .55));
+    animation: fvRainbow 3s linear infinite;
+}
+.fv-rank.is-bump[data-rank="UR"] { animation: fvBump .4s cubic-bezier(.2, 1.4, .4, 1) both, fvRainbow 3s linear infinite; }
+@keyframes fvRainbow { to { background-position: 200% 0; } }
+.fv-wrap.is-shake { animation: fvShake .38s linear; }
+@keyframes fvShake { 0%, 100% { transform: translate(0); } 15% { transform: translate(-6px, 3px); } 35% { transform: translate(5px, -4px); } 55% { transform: translate(-4px, -3px); } 75% { transform: translate(4px, 3px); } }
+.fv-tags { grid-row: 3; position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 40px; padding: 0 6px; }
+.fv-tag { padding: 8px 14px; font: 900 15px var(--font-display); color: #fff; background: linear-gradient(135deg, #ff3d2e, #ff9a1f); border-radius: 6px; transform: skewX(-8deg); box-shadow: 0 0 14px rgba(255, 90, 40, .7); animation: fvPop .35s cubic-bezier(.2, 1.4, .4, 1) both; }

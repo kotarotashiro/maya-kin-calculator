@@ -1,0 +1,98 @@
+/* テーマ: ポップガチャ（明るいパステル・丸ゴシック・大きく読みやすく） */
+body[data-theme="pop"] {
+    --scheme: light;
+    --bg-fallback: #ffe9f3;
+    --ink: #4a3a66;
+    --muted: #7a6a99;
+    --accent-ui: #e8458f;
+    --focus: #6a4cff;
+    --font-display: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    --font-body: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    --font-en: "Zen Maru Gothic", sans-serif;
+    --title-ink: #e8458f;
+    --title-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(255, 158, 200, .6);
+    --ctl-bg: rgba(255, 255, 255, .9);
+    --ctl-border: #ffb3d6;
+    --ctl-ink: #6a3d8f;
+    --panel-bg: rgba(255, 255, 255, .88);
+    --panel-border: #fff;
+    --panel-radius: 30px;
+    --panel-shadow: 0 8px 0 rgba(255, 150, 200, .35), 0 18px 30px rgba(180, 110, 190, .18);
+    --field-bg: #fff;
+    --field-border: #ffc4de;
+    --field-radius: 16px;
+    --btn-bg: linear-gradient(180deg, #ff8fc0, #ff5fa2);
+    --btn-ink: #fff;
+    --btn-radius: 999px;
+    --btn-shadow: 0 6px 0 #d4357f, 0 12px 20px rgba(212, 53, 127, .3);
+    --ghost-border: #ffb3d6;
+    --chip-bg: #fff;
+    --chip-border: #ffc4de;
+    --chip-on-bg: linear-gradient(180deg, #ffd666, #ffb938);
+    --chip-on-ink: #5a3a00;
+    --card-bg: #fff;
+    --card-ink: #4a3a66;
+    --card-border: var(--accent);
+    --card-radius: 34px;
+    --card-shadow: 0 8px 0 rgba(255, 150, 200, .4), 0 22px 36px rgba(160, 100, 190, .2);
+    --quote-bg: #fff3fa;
+    --kw-bg: #fff6d6;
+    --kw-border: #ffd666;
+    --tag-bg: linear-gradient(180deg, #ffd666, #ffb938);
+    --tag-ink: #5a3a00;
+    --rule: #ffd0e6;
+    --rank-ink: #e8458f;
+    --error-ink: #b3174f;
+    --error-bg: #ffe1ee;
+    --error-border: #ff9fc4;
+}
+.bg-pop {
+    background:
+        radial-gradient(circle at 15% 12%, #fff8c8 0 120px, transparent 121px),
+        radial-gradient(circle at 90% 30%, #d9f1ff 0 150px, transparent 151px),
+        linear-gradient(170deg, #ffe0f0 0%, #e7ecff 55%, #fff4d6 100%);
+}
+.bg-pop::before {
+    content: ""; position: absolute; inset: 0; opacity: .55;
+    background-image: radial-gradient(circle, #fff 0 5px, transparent 6px);
+    background-size: 46px 46px; background-position: 0 0;
+}
+body[data-theme="pop"] .hero-title { font-weight: 900; letter-spacing: .04em; }
+body[data-theme="pop"] .hero-lead, body[data-theme="pop"] .check { font-size: 15px; }
+body[data-theme="pop"] .btn-primary { font-weight: 900; font-size: 20px; }
+body[data-theme="pop"] .result-card { border-width: 5px; }
+body[data-theme="pop"] .rc-title { font-weight: 900; font-size: min(clamp(40px, 13vw, 60px), var(--rc-fit, 99px)); color: #4a3a66; text-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 35%, #fff); }
+body[data-theme="pop"] .rc-lead { font-size: 20px; font-weight: 900; }
+body[data-theme="pop"] .rc-message { font-size: 17px; line-height: 1.85; font-weight: 700; }
+body[data-theme="pop"] .rc-keyword { font-size: 15px; font-weight: 700; }
+body[data-theme="pop"] .rc-row { font-size: 15px; }
+body[data-theme="pop"] .rc-badge { font-size: 16px; box-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
+body[data-theme="pop"] .rc-rank { border-width: 3px; border-radius: 12px; font-size: 16px; }
+
+/* ---- 演出 ---- */
+.pp-wrap { --cap: #ff8fc0; position: relative; width: 100%; height: 440px; display: flex; align-items: center; justify-content: center; }
+.pp-capsule { position: relative; width: 150px; height: 210px; opacity: 0; filter: drop-shadow(0 14px 0 rgba(180, 110, 190, .22)); }
+.is-drop .pp-capsule { opacity: 1; animation: ppDrop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+.is-shake .pp-capsule { animation: ppShake .42s ease-in-out infinite; }
+@keyframes ppDrop { from { transform: translateY(-340px) rotate(-14deg); } to { transform: none; } }
+@keyframes ppShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-11deg) translateX(-6px); } 50% { transform: rotate(10deg) translateX(6px); } 80% { transform: rotate(-6deg); } }
+.pp-half { position: absolute; left: 0; width: 100%; border: 5px solid #fff; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .35s .15s; }
+.pp-top {
+    top: 0; height: 52%; border-radius: 75px 75px 8px 8px; border-bottom-width: 3px;
+    background: var(--cap); background: color-mix(in srgb, var(--cap) 72%, #fff);
+    box-shadow: inset 12px 10px 0 rgba(255, 255, 255, .35);
+}
+.pp-bot { bottom: 0; height: 48%; border-radius: 8px 8px 75px 75px; border-top-width: 3px; background: #fff7fb; box-shadow: inset -10px -10px 0 rgba(255, 170, 210, .25); }
+.is-open .pp-top { transform: translate(-34px, -120px) rotate(-30deg); opacity: 0; }
+.is-open .pp-bot { transform: translate(28px, 90px) rotate(20deg); opacity: 0; }
+.pp-prize {
+    position: absolute; left: 50%; top: 50%; width: min(78vw, 300px); margin-left: calc(min(78vw, 300px) / -2); margin-top: -96px;
+    padding: 18px 12px 20px; text-align: center; background: #fff; border: 5px solid var(--cap); border-radius: 32px;
+    box-shadow: 0 8px 0 rgba(255, 150, 200, .4), 0 20px 30px rgba(160, 100, 190, .2); opacity: 0; transform: scale(.2);
+}
+.is-prize .pp-prize { animation: ppPrize .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ppPrize { from { opacity: 0; transform: scale(.2) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+.pp-p-badge { display: inline-block; padding: 5px 16px; border-radius: 999px; background: var(--cap); color: #fff; font: 900 16px var(--font-en); letter-spacing: .1em; }
+.pp-p-name { margin: 10px 0 2px; font: 900 clamp(36px, 12vw, 48px)/1.2 var(--font-display); color: #4a3a66; overflow-wrap: anywhere; }
+.pp-p-sub { font-size: 18px; font-weight: 700; color: #e8458f; letter-spacing: .12em; }
+.pp-caption { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font: 900 24px var(--font-display); color: #e8458f; text-shadow: 2px 2px 0 #fff; }

@@ -1,0 +1,115 @@
+/* テーマ: 和モダン金箔（漆黒 x 和紙 x 金箔 x 朱の落款） */
+body[data-theme="wamodern"] {
+    --scheme: dark;
+    --bg-fallback: #0c0a09;
+    --ink: #efe6d2;
+    --muted: rgba(239, 230, 210, .62);
+    --accent-ui: #d9b45a;
+    --focus: #f3dc8e;
+    --font-display: "Shippori Mincho", "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    --font-body: "Shippori Mincho", "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    --font-en: "Shippori Mincho", "Yu Mincho", serif;
+    --title-ink: #efe6d2;
+    --title-shadow: 0 2px 18px rgba(217, 180, 90, .3);
+    --ctl-bg: rgba(18, 14, 12, .7);
+    --ctl-border: rgba(217, 180, 90, .55);
+    --ctl-ink: #f3dc8e;
+    --panel-bg: linear-gradient(180deg, rgba(34, 28, 24, .78), rgba(18, 14, 12, .82));
+    --panel-border: rgba(217, 180, 90, .4);
+    --panel-radius: 4px;
+    --panel-shadow: 0 12px 40px rgba(0, 0, 0, .6);
+    --field-bg: rgba(8, 6, 5, .7);
+    --field-border: rgba(217, 180, 90, .42);
+    --field-radius: 3px;
+    --btn-bg: linear-gradient(180deg, #cf3522, #9c2115);
+    --btn-ink: #fff2dc;
+    --btn-radius: 3px;
+    --btn-shadow: 0 0 0 1px #d9b45a, 0 8px 22px rgba(160, 30, 18, .45);
+    --chip-bg: rgba(18, 14, 12, .6);
+    --chip-border: rgba(217, 180, 90, .45);
+    --chip-on-bg: #b3271b;
+    --chip-on-ink: #fff2dc;
+    --card-bg: #efe6d2;
+    --card-ink: #1c1612;
+    --card-border: #d9b45a;
+    --card-radius: 3px;
+    --card-shadow: 0 0 0 4px #0c0a09, 0 0 0 5px rgba(217, 180, 90, .75), 0 20px 50px rgba(0, 0, 0, .7);
+    --quote-bg: rgba(60, 40, 20, .07);
+    --quote-ink: #2a2018;
+    --kw-bg: rgba(255, 255, 255, .45);
+    --kw-border: rgba(150, 110, 40, .55);
+    --tag-bg: #b3271b;
+    --tag-ink: #fff2dc;
+    --rule: rgba(90, 60, 20, .3);
+    --rank-ink: #b3271b;
+    --card-muted: #6b5a44;
+}
+.bg-wamodern {
+    background:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 90, 40, .22), transparent 70%),
+        radial-gradient(ellipse 100% 70% at 50% 120%, rgba(0, 0, 0, .9), transparent 60%),
+        linear-gradient(180deg, #14100d 0%, #0b0908 100%);
+}
+.bg-wamodern::before { /* 金箔の散らし（静止） */
+    content: ""; position: absolute; inset: 0; opacity: .8;
+    background-image:
+        radial-gradient(2px 1.4px at 30px 40px, #e6c15a, transparent),
+        radial-gradient(3px 2px at 140px 150px, #f3dc8e, transparent),
+        radial-gradient(1.6px 2px at 230px 70px, #c99a2e, transparent),
+        radial-gradient(2px 3px at 80px 230px, #e6c15a, transparent),
+        radial-gradient(1.4px 1.4px at 300px 200px, #f3dc8e, transparent);
+    background-size: 340px 280px;
+}
+.bg-wamodern::after { /* 和紙の繊維 */
+    content: ""; position: absolute; inset: 0; opacity: .5;
+    background-image:
+        repeating-linear-gradient(87deg, rgba(255, 245, 220, .025) 0 1px, transparent 1px 5px),
+        repeating-linear-gradient(3deg, rgba(255, 245, 220, .02) 0 1px, transparent 1px 7px);
+}
+
+body[data-theme="wamodern"] .hero-title { letter-spacing: .24em; }
+body[data-theme="wamodern"] .btn-primary { letter-spacing: .3em; }
+body[data-theme="wamodern"] .result-card {
+    background-image:
+        repeating-linear-gradient(87deg, rgba(120, 90, 40, .05) 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, .5), transparent 60%);
+}
+body[data-theme="wamodern"] .rc-badge { border-radius: 3px; background: #b3271b; color: #fff2dc; box-shadow: inset 0 0 0 2px #b3271b, inset 0 0 0 3px rgba(255, 242, 220, .7); }
+body[data-theme="wamodern"] .rc-rank { color: #b3271b; border-radius: 2px; }
+body[data-theme="wamodern"] .rc-title { color: #14100d; letter-spacing: .1em; }
+body[data-theme="wamodern"] .rc-subtitle { color: #8a6418; }
+body[data-theme="wamodern"] .rc-keyword { border-radius: 2px; }
+
+/* ---- 演出 ---- */
+.wa-wrap { opacity: 0; transform: scale(.96); transition: opacity .9s ease, transform 1.2s cubic-bezier(.2, .8, .2, 1); }
+.wa-wrap.is-in { opacity: 1; transform: none; }
+.wa-wrap.is-shake { animation: waShake .28s ease-out; }
+@keyframes waShake { 0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 5px); } 55% { transform: translate(3px, -2px); } 100% { transform: translate(0, 0); } }
+.wa-paper {
+    position: relative; width: min(64vw, 240px); aspect-ratio: 3 / 5; color: #14100d;
+    background:
+        repeating-linear-gradient(87deg, rgba(120, 90, 40, .06) 0 1px, transparent 1px 4px),
+        radial-gradient(ellipse at 25% 8%, rgba(255, 255, 255, .6), transparent 55%),
+        #efe6d2;
+    box-shadow: 0 0 0 3px #0c0a09, 0 0 0 4px rgba(217, 180, 90, .8), 0 24px 54px rgba(0, 0, 0, .7);
+}
+.wa-title { position: absolute; right: 27%; top: 11%; writing-mode: vertical-rl; font-family: var(--font-display); font-weight: 700; line-height: 1.12; letter-spacing: .04em; }
+.wa-char { display: inline-block; opacity: 0; clip-path: inset(0 0 100% 0); filter: blur(2px); transition: clip-path .34s ease-out, opacity .1s, filter .34s; }
+.wa-char.on { opacity: 1; clip-path: inset(0 0 0 0); filter: none; }
+.wa-sub { position: absolute; left: 25%; top: 14%; writing-mode: vertical-rl; font-size: 15px; letter-spacing: .34em; color: #6d521a; opacity: 0; transition: opacity .7s ease; }
+.wa-sub.on { opacity: 1; }
+.wa-seal {
+    position: absolute; left: 13%; bottom: 8%; width: 64px; height: 64px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #c22e1c; color: #f9e9d0; border-radius: 4px; opacity: 0;
+    box-shadow: inset 0 0 0 3px #c22e1c, inset 0 0 0 4.5px rgba(249, 233, 208, .85);
+    font-family: var(--font-display);
+}
+.wa-seal-k { font-size: 10px; letter-spacing: .25em; padding-left: .25em; }
+.wa-seal-n { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.wa-seal.is-stamp { animation: waStamp .3s cubic-bezier(.5, 0, .9, .5) both; }
+@keyframes waStamp {
+    0% { opacity: 0; transform: scale(2.8) rotate(-12deg); }
+    65% { opacity: 1; transform: scale(.93) rotate(-4deg); }
+    100% { opacity: .96; transform: scale(1) rotate(-4deg); }
+}

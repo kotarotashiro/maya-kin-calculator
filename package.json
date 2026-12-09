@@ -1,0 +1,9 @@
+{
+  "name": "maya-kin-stage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "マヤ暦KIN診断 Stage Edition（依存パッケージなし）",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\" && node scripts/test-system.js && node scripts/test-ui.js"
+  }
+}

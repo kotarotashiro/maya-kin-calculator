@@ -1,0 +1,106 @@
+/* テーマ: 星灯りタロット（濃紺 x シャンパンゴールド） */
+body[data-theme="tarot"] {
+    --scheme: dark;
+    --bg-fallback: #0b1030;
+    --ink: #f3ecd9;
+    --muted: rgba(243, 236, 217, .66);
+    --accent-ui: #ebcf88;
+    --focus: #f6e3a8;
+    --font-display: "Cinzel", "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-body: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-en: "Cinzel", "Shippori Mincho", serif;
+    --title-ink: #f6e3a8;
+    --title-shadow: 0 0 24px rgba(246, 227, 168, .35);
+    --ctl-bg: rgba(14, 18, 52, .62);
+    --ctl-border: rgba(235, 207, 136, .5);
+    --ctl-ink: #f6e3a8;
+    --panel-bg: linear-gradient(160deg, rgba(34, 44, 106, .55), rgba(14, 18, 56, .62));
+    --panel-border: rgba(235, 207, 136, .32);
+    --panel-radius: 22px;
+    --panel-shadow: 0 14px 44px rgba(2, 4, 24, .55), inset 0 0 28px rgba(235, 207, 136, .06);
+    --field-bg: rgba(8, 10, 38, .6);
+    --field-border: rgba(235, 207, 136, .38);
+    --btn-bg: linear-gradient(135deg, #f6e3a8, #d9b25f 55%, #f1d489);
+    --btn-ink: #1b1740;
+    --btn-radius: 999px;
+    --btn-shadow: 0 8px 26px rgba(217, 178, 95, .35), inset 0 1px 0 rgba(255, 255, 255, .6);
+    --chip-bg: rgba(14, 18, 56, .5);
+    --chip-border: rgba(235, 207, 136, .4);
+    --chip-on-bg: linear-gradient(135deg, #f6e3a8, #d9b25f);
+    --chip-on-ink: #1b1740;
+    --card-bg: linear-gradient(165deg, rgba(34, 44, 108, .9), rgba(11, 15, 50, .94));
+    --card-border: rgba(235, 207, 136, .5);
+    --card-radius: 24px;
+    --card-shadow: 0 0 46px rgba(246, 227, 168, .18), 0 18px 50px rgba(2, 4, 24, .6);
+    --quote-bg: rgba(255, 255, 255, .06);
+    --kw-bg: rgba(235, 207, 136, .1);
+    --kw-border: rgba(235, 207, 136, .4);
+    --tag-bg: linear-gradient(135deg, #f6e3a8, #d9b25f);
+    --tag-ink: #1b1740;
+    --rule: rgba(235, 207, 136, .25);
+}
+.bg-tarot {
+    background:
+        radial-gradient(ellipse 90% 55% at 50% 0%, #2a3680 0%, rgba(42, 54, 128, 0) 70%),
+        radial-gradient(ellipse 70% 40% at 80% 100%, rgba(120, 80, 190, .35), transparent 70%),
+        linear-gradient(180deg, #121847 0%, #090c2c 60%, #05071c 100%);
+}
+.bg-tarot::before {
+    content: ""; position: absolute; inset: 0; opacity: .75;
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+        radial-gradient(1.2px 1.2px at 90px 120px, #f6e3a8, transparent),
+        radial-gradient(1.6px 1.6px at 160px 60px, #fff, transparent),
+        radial-gradient(1px 1px at 210px 180px, #cfd9ff, transparent),
+        radial-gradient(1px 1px at 50px 190px, #fff, transparent);
+    background-size: 240px 220px;
+    animation: trTwinkle 7s ease-in-out infinite alternate;
+}
+@keyframes trTwinkle { from { opacity: .45; } to { opacity: .9; } }
+
+body[data-theme="tarot"] .result-card::before {
+    content: ""; position: absolute; inset: 8px; border-radius: 17px; pointer-events: none;
+    border: 1px solid rgba(235, 207, 136, .28);
+}
+body[data-theme="tarot"] .rc-title { color: #f6e3a8; text-shadow: 0 0 22px rgba(246, 227, 168, .35); }
+body[data-theme="tarot"] .rc-badge { background: linear-gradient(135deg, var(--accent), #2c2f6e); }
+body[data-theme="tarot"] .rc-rank { color: #f6e3a8; }
+
+/* ---- 演出 ---- */
+.tr-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 26px;
+    opacity: 0; transform: translateY(46px);
+    transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .2, 1);
+}
+.tr-wrap.is-in { opacity: 1; transform: none; }
+.tr-card {
+    position: relative; width: min(58vw, 232px); aspect-ratio: 3 / 5;
+    transform-style: preserve-3d; transform: perspective(1100px) rotateY(0deg);
+    transition: transform 1.1s cubic-bezier(.3, .7, .2, 1);
+    animation: trFloat 3.4s ease-in-out infinite;
+}
+.tr-card.is-flip { transform: perspective(1100px) rotateY(180deg); }
+@keyframes trFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+.tr-face {
+    position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    box-shadow: 0 10px 34px rgba(0, 0, 20, .6); transition: box-shadow .8s ease;
+}
+.tr-card.is-glow .tr-face { box-shadow: 0 0 44px 8px rgba(246, 227, 168, .5), 0 10px 34px rgba(0, 0, 20, .6); }
+.tr-back {
+    padding: 10px; color: #e9cd85; border: 1.5px solid #e9cd85;
+    background: radial-gradient(circle at 50% 40%, #3a2f85, #151a52 70%);
+}
+.tr-back svg { width: 100%; height: 100%; display: block; }
+.tr-front {
+    transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 16px 10px; text-align: center; color: #1b1740; border: 1.5px solid #b98f3b;
+    background: linear-gradient(165deg, #fdf5dc 0%, #efd89c 55%, #e3c377 100%);
+}
+.tr-front::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(27, 23, 64, .35); border-radius: 11px; pointer-events: none; }
+.tr-f-badge { font: 700 13px var(--font-en); letter-spacing: .22em; color: #5a4620; }
+.tr-f-name { font: 700 28px/1.25 var(--font-display); letter-spacing: .06em; max-width: 100%; }
+.tr-f-rule { width: 46px; height: 1px; background: #8a6a28; }
+.tr-f-sub { font-size: 14px; letter-spacing: .22em; color: #4a3a18; }
+.tr-caption { margin: 0; font-size: 14px; letter-spacing: .22em; color: #ebcf88; opacity: .9; transition: opacity .6s ease; text-align: center; }
+.tr-caption.is-hide { opacity: 0; }

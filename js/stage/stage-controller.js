@@ -1,0 +1,181 @@
+/**
+ * Stage Edition: 画面制御（入力 → 演出 → 結果）
+ * 演出側から計算エンジンを直接触らない。必ず StageEngines のアダプター経由。
+ * 黄金ルール: 演出は5秒以内・スキップ可・低モーション対応・二重再生しない。
+ */
+(function (root) {
+    'use strict';
+
+    const doc = root.document;
+    const UI = root.StageUI;
+    const E = root.StageEffects;
+    const THEME_KEY = 'stage.theme';
+    const DEFAULT_THEME = 'tarot';
+    const DEFAULT_ENGINE = 'maya';
+    const REDUCED_MS = 900;
+
+    const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null };
+
+    const reduced = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const store = {
+        get(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } },
+        set(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* 保存できなくても続行 */ } }
+    };
+
+    function setScreen(name) {
+        doc.body.dataset.screen = name;
+        UI.$('btn-skip').disabled = name !== 'play';
+        if (name === 'result') {
+            const h = UI.$('rc-title');
+            h.setAttribute('tabindex', '-1');
+            try { h.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+            root.scrollTo(0, 0);
+        }
+    }
+
+    function setTheme(id) {
+        const theme = root.StageThemes.get(id);
+        if (!theme) return false;
+        state.themeId = id;
+        doc.body.dataset.theme = id;
+        store.set(THEME_KEY, id);
+        UI.markChip(UI.$('theme-chips'), id);
+        UI.$('theme-desc').textContent = theme.description;
+        const meta = doc.querySelector('meta[name="theme-color"]');
+        if (meta && theme.themeColor) meta.setAttribute('content', theme.themeColor);
+        return true;
+    }
+
+    function nextThemeId() {
+        const ids = root.StageThemes.list().map((t) => t.id);
+        return ids[(ids.indexOf(state.themeId) + 1) % ids.length];
+    }
+
+    /** 演出を再生（結果表示の直前まで）。スキップ・時間超過・低モーションを一括管理。 */
+    async function playTheme(theme, result) {
+        const ac = new AbortController();
+        state.abort = ac;
+        const { signal } = ac;
+        const stageEl = UI.$('play-area');
+        const isReduced = reduced();
+        stageEl.replaceChildren();
+        setScreen('play');
+
+        const fx = E.createParticleField(UI.$('fx-canvas'));
+        const audio = {
+            play: (n, o) => (signal.aborted ? false : root.StageAudio.play(n, o))
+        };
+        const planned = isReduced ? REDUCED_MS : root.StageThemes.durationOf(theme, result);
+        const limit = Math.min(root.StageThemes.MAX_DURATION, planned + 300); // 5秒を超えさせない
+        const timer = setTimeout(() => ac.abort(), limit);
+        const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
+
+        try {
+            if (isReduced) {
+                stageEl.appendChild(E.el('p', 'rm-note', '診断中…'));
+                audio.play('chime');
+                await Promise.race([E.sleep(REDUCED_MS, signal), aborted]);
+            } else {
+                const ctx = { stageEl, result, audio, effects: E, fx, canvas: UI.$('fx-canvas'), signal, reduced: false };
+                await Promise.race([theme.play(ctx), aborted]);
+            }
+        } catch (err) {
+            if (!E.isAbort(err)) console.error('[stage] theme error', err);
+        } finally {
+            clearTimeout(timer);
+            if (signal.aborted) root.StageAudio.stopAll();
+            fx.destroy();
+            stageEl.replaceChildren();
+            state.abort = null;
+        }
+    }
+
+    async function run(input) {
+        if (state.running) return { ok: false, message: '演出中です。' };
+        const inp = Object.assign({ engine: DEFAULT_ENGINE }, input || {});
+        const adapter = root.StageEngines.get(inp.engine);
+        if (!adapter) { UI.showError('診断エンジンが見つかりません。'); return { ok: false, message: 'no engine' }; }
+
+        const v = adapter.validate(inp);
+        if (!v.ok) { UI.showError(v.message); return v; }
+
+        let result;
+        try { result = adapter.compute(inp); } catch (err) {
+            UI.showError(err && err.message ? err.message : '計算に失敗しました。');
+            return { ok: false, message: String(err && err.message) };
+        }
+        const chk = root.validateStageResult(result);
+        if (!chk.ok) {
+            console.error('[stage] invalid StageResult', chk.errors);
+            UI.showError('結果の形式が正しくありません。');
+            return { ok: false, message: 'invalid result' };
+        }
+
+        UI.showError('');
+        UI.writeForm(inp);
+        state.running = true;
+        state.input = inp;
+        state.result = result;
+        UI.$('btn-start').disabled = true;
+        try {
+            await playTheme(root.StageThemes.get(state.themeId), result);
+        } finally {
+            state.running = false;
+            UI.$('btn-start').disabled = false;
+        }
+        UI.renderResult(result);
+        setScreen('result');
+        UI.fitTitle();
+        return { ok: true, result };
+    }
+
+    function skip() { if (state.abort) state.abort.abort(); }
+
+    function bind() {
+        UI.$('kin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            root.StageAudio.unlock(); // ユーザー操作の中で AudioContext を作る
+            run(UI.readForm());
+        });
+        UI.$('btn-start').addEventListener('click', () => root.StageAudio.unlock());
+        UI.$('btn-skip').addEventListener('click', skip);
+        UI.$('btn-sound').addEventListener('click', () => {
+            root.StageAudio.unlock();
+            UI.setSoundButton(root.StageAudio.toggleMuted());
+        });
+        UI.$('btn-again').addEventListener('click', () => { UI.showError(''); setScreen('input'); root.scrollTo(0, 0); });
+        UI.$('btn-nexttheme').addEventListener('click', () => {
+            root.StageAudio.unlock();
+            if (state.running || !state.input) return;
+            setTheme(nextThemeId());
+            run(state.input);
+        });
+        root.addEventListener('resize', () => { if (doc.body.dataset.screen === 'result') UI.fitTitle(); });
+        doc.addEventListener('keydown', (e) => { if (e.key === 'Escape') skip(); });
+    }
+
+    function init() {
+        UI.initForm();
+        const themes = root.StageThemes.list();
+        UI.renderChips(UI.$('theme-chips'), themes, (id) => { if (!state.running) setTheme(id); });
+        const saved = store.get(THEME_KEY);
+        setTheme(root.StageThemes.get(saved) ? saved : (root.StageThemes.get(DEFAULT_THEME) ? DEFAULT_THEME : themes[0].id));
+        UI.setSoundButton(root.StageAudio.isMuted());
+        setScreen('input');
+        bind();
+    }
+
+    root.StageApp = {
+        setTheme(id) { return state.running ? false : setTheme(id); },
+        run(input) { return run(input); },
+        skip,
+        getThemes() {
+            return root.StageThemes.list().map((t) => ({ id: t.id, label: t.label, shortLabel: t.shortLabel, description: t.description, duration: t.duration }));
+        },
+        getState() { return { themeId: state.themeId, running: state.running, screen: doc.body.dataset.screen }; }
+    };
+
+    // body 末尾で読み込まれるので DOM は揃っている。念のため未完成なら待つ。
+    if (doc.getElementById('kin-form')) init();
+    else doc.addEventListener('DOMContentLoaded', init);
+})(typeof globalThis !== 'undefined' ? globalThis : this);
