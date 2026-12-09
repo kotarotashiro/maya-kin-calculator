@@ -101,6 +101,9 @@
             });
             if (typeof theme.play !== 'function') throw new TypeError('theme.play must be a function');
             if (!Number.isFinite(theme.duration)) throw new TypeError('theme.duration (ms) is required');
+            if (theme.duration < MIN_DURATION || theme.duration > MAX_DURATION) {
+                throw new RangeError('theme.duration must be ' + MIN_DURATION + '-' + MAX_DURATION + 'ms: ' + theme.id);
+            }
             if (themes.has(theme.id)) throw new Error('theme id is duplicated: ' + theme.id);
             themes.set(theme.id, theme);
             return theme;
@@ -109,7 +112,10 @@
         list() { return Array.from(themes.values()); },
         /** この結果での演出時間(ms) */
         durationOf(theme, result) {
-            return typeof theme.durationFor === 'function' ? theme.durationFor(result) : theme.duration;
+            const ms = typeof theme.durationFor === 'function' ? theme.durationFor(result) : theme.duration;
+            // NaN や範囲外が来ても、3〜5秒の約束は守る
+            if (!Number.isFinite(ms)) return theme.duration;
+            return Math.min(MAX_DURATION, Math.max(MIN_DURATION, ms));
         }
     };
 

@@ -49,6 +49,15 @@
         return true;
     }
 
+    // 粒子の canvas が使えない環境用の「何もしない」代役
+    const NOOP_FX = { burst() {}, ambient() {}, size() { return { w: 0, h: 0 }; }, destroy() {} };
+
+    function clearEl(el) {
+        if (!el) return;
+        if (typeof el.replaceChildren === 'function') { el.replaceChildren(); return; }
+        while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
     function nextThemeId() {
         const ids = root.StageThemes.list().map((t) => t.id);
         return ids[(ids.indexOf(state.themeId) + 1) % ids.length];
@@ -61,19 +70,25 @@
         const { signal } = ac;
         const stageEl = UI.$('play-area');
         const isReduced = reduced();
-        stageEl.replaceChildren();
-        setScreen('play');
+        let fx = NOOP_FX;
+        let timer = null;
 
-        const fx = E.createParticleField(UI.$('fx-canvas'));
-        const audio = {
-            play: (n, o) => (signal.aborted ? false : root.StageAudio.play(n, o))
-        };
-        const planned = isReduced ? REDUCED_MS : root.StageThemes.durationOf(theme, result);
-        const limit = Math.min(root.StageThemes.MAX_DURATION, planned + 300); // 5秒を超えさせない
-        const timer = setTimeout(() => ac.abort(), limit);
-        const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
-
+        // 準備の途中で例外が出ても finally で必ず後始末する（演出画面のまま固まらないように）
         try {
+            clearEl(stageEl);
+            setScreen('play');
+            try { fx = E.createParticleField(UI.$('fx-canvas')); } catch (err) {
+                console.warn('[stage] particle field unavailable', err);
+                fx = NOOP_FX;
+            }
+            const audio = {
+                play: (n, o) => (signal.aborted ? false : root.StageAudio.play(n, o))
+            };
+            const planned = isReduced ? REDUCED_MS : root.StageThemes.durationOf(theme, result);
+            const limit = Math.min(root.StageThemes.MAX_DURATION, planned + 300); // 5秒を超えさせない
+            timer = setTimeout(() => ac.abort(), limit);
+            const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
+
             if (isReduced) {
                 stageEl.appendChild(E.el('p', 'rm-note', '診断中…'));
                 audio.play('chime');
@@ -87,8 +102,8 @@
         } finally {
             clearTimeout(timer);
             if (signal.aborted) root.StageAudio.stopAll();
-            fx.destroy();
-            stageEl.replaceChildren();
+            try { fx.destroy(); } catch (err) { /* 後始末の失敗で止めない */ }
+            clearEl(stageEl);
             state.abort = null;
         }
     }
@@ -123,6 +138,9 @@
         UI.$('btn-start').disabled = true;
         try {
             await playTheme(root.StageThemes.get(state.themeId), result);
+        } catch (err) {
+            // 演出が失敗しても、結果は必ず見せる
+            console.error('[stage] play failed', err);
         } finally {
             state.running = false;
             UI.$('btn-start').disabled = false;

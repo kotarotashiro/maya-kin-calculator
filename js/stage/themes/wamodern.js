@@ -37,6 +37,13 @@
             paper.append(title, sub, seal);
             wrap.appendChild(paper);
             stageEl.appendChild(wrap);
+            // 縦書きの題字が紙の高さに収まるよう、紙の高さからも文字の大きさを決める（幅320pxで8文字が折れる対策）
+            const paperH = paper.clientHeight;
+            if (paperH > 0) {
+                const fit = Math.floor((paperH * 0.8) / (Math.max(chars.length, 1) * 1.06));
+                const cur = parseInt(title.style.fontSize, 10);
+                if (fit > 0 && fit < cur) title.style.fontSize = fit + 'px';
+            }
 
             fx.ambient({
                 kind: 'leaf', rate: 14, from: 'top', colors: LEAF, size: [2.5, 6],

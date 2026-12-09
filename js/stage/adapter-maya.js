@@ -9,7 +9,13 @@
     const MIN_YEAR = 1910;
     const MAX_YEAR = 2065;
 
-    const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
+    // 全角数字（１９９０）も受け付ける。数字以外（16進の 0x… など）は不正として扱う
+    const num = (v) => {
+        if (v === '' || v === null || v === undefined) return NaN;
+        if (typeof v === 'number') return v;
+        const s = String(v).normalize('NFKC').trim();
+        return /^\d+$/.test(s) ? Number(s) : NaN;
+    };
 
     function daysInMonth(y, m) {
         if (m === 2) return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28;
@@ -47,7 +53,7 @@
         const v = validate(input);
         if (!v.ok) throw new Error(v.message);
         const leap = input.leapYearAdjust === undefined ? true : !!input.leapYearAdjust;
-        const kin = calculateKin(Number(input.year), Number(input.month), Number(input.day), leap);
+        const kin = calculateKin(num(input.year), num(input.month), num(input.day), leap);
 
         const desc = KIN_DESCRIPTIONS[kin];
         const quote = KIN_QUOTES_260[kin];

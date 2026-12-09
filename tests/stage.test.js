@@ -272,3 +272,22 @@ test('h) 演出側（テーマ・コントローラー・UI）は計算エンジ
         if (hits) assert.ok(/themes[\\/]tarot\.js$/.test(f) && hits === 1, 'innerHTML は tarot の固定SVGだけ: ' + f);
     });
 });
+
+test('i) レビュー対応: 全角数字を受け付け、16進などは弾く', () => {
+    const v = maya.validate({ year: '１９９０', month: '5', day: '15', leapYearAdjust: true });
+    assert.equal(v.ok, true, '全角の年を受け付ける');
+    assert.equal(maya.compute({ year: '１９９０', month: '5', day: '15', leapYearAdjust: true }).key,
+        maya.compute(input(1990, 5, 15, true)).key);
+    assert.equal(maya.validate({ year: '0x7C6', month: '5', day: '15' }).ok, false, '16進表記は不正');
+    assert.equal(maya.validate({ year: '19.9', month: '5', day: '15' }).ok, false, '小数は不正');
+});
+
+test('j) レビュー対応: テーマの演出時間は3〜5秒を外れたら登録できず、NaN でも約束を守る', () => {
+    const base = { label: 'x', shortLabel: 'x', description: 'x', play: async () => {} };
+    assert.throws(() => StageThemes.register({ ...base, id: 'too-short', duration: 1000 }), RangeError);
+    assert.throws(() => StageThemes.register({ ...base, id: 'too-long', duration: 9000 }), RangeError);
+    const nanTheme = { ...base, id: 'nan', duration: 4000, durationFor: () => NaN };
+    assert.equal(StageThemes.durationOf(nanTheme, {}), 4000);
+    const longTheme = { ...base, id: 'long', duration: 4000, durationFor: () => 99999 };
+    assert.equal(StageThemes.durationOf(longTheme, {}), StageThemes.MAX_DURATION);
+});

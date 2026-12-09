@@ -46,7 +46,8 @@
                 src.connect(ctx.destination);
                 src.start(0);
             }
-            if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            // iOS は 'interrupted'（他アプリから戻った時）になることもあるので、running 以外は resume を試す
+            if (ctx.state !== 'running' && ctx.state !== 'closed' && typeof ctx.resume === 'function') {
                 const p = ctx.resume();
                 if (p && typeof p.catch === 'function') p.catch(() => {});
             }
@@ -127,7 +128,7 @@
         play(name, opts) {
             if (muted || !ctx || typeof sounds[name] !== 'function') return false;
             try {
-                if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+                if (ctx.state !== 'running' && ctx.state !== 'closed' && typeof ctx.resume === 'function') {
                     const p = ctx.resume();
                     if (p && typeof p.catch === 'function') p.catch(() => {});
                 }
