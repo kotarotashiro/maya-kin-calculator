@@ -14,7 +14,8 @@
     const DEFAULT_ENGINE = 'maya';
     const REDUCED_MS = 900;
 
-    const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null };
+    const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null, config: null };
+    const embedUI = () => root.StageEmbedUI || null;
 
     const reduced = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const store = {
@@ -31,14 +32,16 @@
             try { h.focus({ preventScroll: true }); } catch (e) { /* noop */ }
             root.scrollTo(0, 0);
         }
+        if (embedUI()) embedUI().notifyHeight();
     }
 
-    function setTheme(id) {
+    /** persist=false: URL で指定されたテーマは、お客さんの保存済みの好みを上書きしない */
+    function setTheme(id, persist) {
         const theme = root.StageThemes.get(id);
         if (!theme) return false;
         state.themeId = id;
         doc.body.dataset.theme = id;
-        store.set(THEME_KEY, id);
+        if (persist !== false) store.set(THEME_KEY, id);
         UI.markChip(UI.$('theme-chips'), id);
         UI.$('theme-desc').textContent = theme.description;
         const meta = doc.querySelector('meta[name="theme-color"]');
@@ -146,20 +149,30 @@
         UI.$('btn-again').addEventListener('click', () => { UI.showError(''); setScreen('input'); root.scrollTo(0, 0); });
         UI.$('btn-nexttheme').addEventListener('click', () => {
             root.StageAudio.unlock();
-            if (state.running || !state.input) return;
+            if (state.running || !state.input || locked()) return;
             setTheme(nextThemeId());
             run(state.input);
+        });
+        UI.$('btn-share').addEventListener('click', () => {
+            if (state.running || !state.result || !root.StageShareUI) return;
+            root.StageShareUI.open({ result: state.result, themeId: state.themeId, brand: state.config ? state.config.brand : '' });
         });
         root.addEventListener('resize', () => { if (doc.body.dataset.screen === 'result') UI.fitTitle(); });
         doc.addEventListener('keydown', (e) => { if (e.key === 'Escape') skip(); });
     }
 
+    function locked() { return !!(state.config && state.config.lockTheme); }
+
     function init() {
         UI.initForm();
         const themes = root.StageThemes.list();
-        UI.renderChips(UI.$('theme-chips'), themes, (id) => { if (!state.running) setTheme(id); });
+        // HP・公式LINE 向けの設定（URL パラメータ）。読み取りと安全化は StageEmbedUI → StageParams だけが行う
+        state.config = embedUI() ? embedUI().init(themes.map((t) => t.id)) : null;
+        UI.renderChips(UI.$('theme-chips'), themes, (id) => { if (!state.running && !locked()) setTheme(id); });
         const saved = store.get(THEME_KEY);
-        setTheme(root.StageThemes.get(saved) ? saved : (root.StageThemes.get(DEFAULT_THEME) ? DEFAULT_THEME : themes[0].id));
+        const urlTheme = state.config && state.config.theme;
+        if (urlTheme && root.StageThemes.get(urlTheme)) setTheme(urlTheme, false);
+        else setTheme(root.StageThemes.get(saved) ? saved : (root.StageThemes.get(DEFAULT_THEME) ? DEFAULT_THEME : themes[0].id), !locked());
         UI.setSoundButton(root.StageAudio.isMuted());
         setScreen('input');
         bind();
@@ -172,7 +185,9 @@
         getThemes() {
             return root.StageThemes.list().map((t) => ({ id: t.id, label: t.label, shortLabel: t.shortLabel, description: t.description, duration: t.duration }));
         },
-        getState() { return { themeId: state.themeId, running: state.running, screen: doc.body.dataset.screen }; }
+        getState() { return { themeId: state.themeId, running: state.running, screen: doc.body.dataset.screen }; },
+        /** URL パラメータから読んだ安全化済みの設定（屋号・CTA・embed・テーマ固定） */
+        getConfig() { return embedUI() ? embedUI().get() : null; }
     };
 
     // body 末尾で読み込まれるので DOM は揃っている。念のため未完成なら待つ。

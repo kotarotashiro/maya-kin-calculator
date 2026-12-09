@@ -18,8 +18,10 @@
     <link rel="stylesheet" href="css/stage/theme-wamodern.css">
     <link rel="stylesheet" href="css/stage/theme-pop.css">
     <link rel="stylesheet" href="css/stage/theme-fever.css">
+    <link rel="stylesheet" href="css/stage/embed.css">
+    <link rel="stylesheet" href="css/stage/share.css">
 </head>
-<body data-theme="tarot" data-screen="input">
+<body data-theme="tarot" data-screen="input" data-embed="0">
     <!-- テーマごとの背景（data-theme で切り替わる） -->
     <div class="stage-bg" aria-hidden="true">
         <div class="bg bg-tarot"></div>
@@ -50,6 +52,7 @@
         <section id="screen-input" class="screen" aria-labelledby="hero-title">
             <header class="hero">
                 <p class="hero-eyebrow">MAYA KIN DIVINATION</p>
+                <p id="brand-line" class="brand-line" hidden></p>
                 <h1 class="hero-title" id="hero-title">マヤ暦KIN診断</h1>
                 <p class="hero-lead" id="theme-desc"></p>
             </header>
@@ -76,7 +79,7 @@
                 <button type="submit" id="btn-start" class="btn-primary">診断スタート</button>
             </form>
 
-            <div class="theme-block">
+            <div id="theme-block" class="theme-block">
                 <p class="theme-title" id="theme-title">演出テーマ</p>
                 <div id="theme-chips" class="chips" role="group" aria-labelledby="theme-title"></div>
             </div>
@@ -98,8 +101,15 @@
                 <ul id="rc-keywords" class="rc-keywords"></ul>
                 <ul id="rc-tags" class="rc-tags" aria-label="レア度のタグ"></ul>
                 <dl id="rc-details" class="rc-details"></dl>
+                <p id="rc-brand" class="rc-brand" hidden></p>
             </article>
+            <!-- 占い師の公式LINE・予約ページへの誘導（URL を検査してから JS で href を入れる） -->
+            <div id="cta-box" class="cta-box" hidden>
+                <a id="cta-link" class="btn-cta" target="_blank" rel="noopener noreferrer"></a>
+                <p id="cta-host" class="cta-host"></p>
+            </div>
             <div class="result-actions">
+                <button type="button" id="btn-share" class="btn-ghost btn-share">結果を画像で保存・シェア</button>
                 <button type="button" id="btn-again" class="btn-primary">もう一度</button>
                 <button type="button" id="btn-nexttheme" class="btn-ghost">テーマを変えてもう一度見る</button>
             </div>
@@ -118,8 +128,9 @@
     <script src="data/kin-descriptions.js"></script>
     <script src="js/maya-calculator.js"></script>
 
-    <!-- Stage Edition（受け渡し形式 → アダプター → 音・演出 → テーマ → 画面） -->
+    <!-- Stage Edition（受け渡し形式 → URL設定 → アダプター → 音・演出 → テーマ → シェア画像 → 画面） -->
     <script src="js/stage/stage-contract.js"></script>
+    <script src="js/stage/stage-params.js"></script>
     <script src="js/stage/adapter-maya.js"></script>
     <script src="js/stage/stage-audio.js"></script>
     <script src="js/stage/stage-sounds.js"></script>
@@ -128,7 +139,11 @@
     <script src="js/stage/themes/wamodern.js"></script>
     <script src="js/stage/themes/pop.js"></script>
     <script src="js/stage/themes/fever.js"></script>
+    <script src="js/stage/stage-sharecard-themes.js"></script>
+    <script src="js/stage/stage-sharecard.js"></script>
+    <script src="js/stage/stage-share-ui.js"></script>
     <script src="js/stage/stage-ui.js"></script>
+    <script src="js/stage/stage-embed-ui.js"></script>
     <script src="js/stage/stage-controller.js"></script>
 </body>
 </html>

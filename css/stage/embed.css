@@ -1,0 +1,80 @@
+/* Stage Edition 2段階目: 屋号・誘導ボタン・埋め込み表示（embed=1）・スマホ幅の仕上げ */
+
+/* ---- 屋号 ---- */
+.brand-line {
+    margin: 0 0 8px; font: 700 15px/1.45 var(--font-display); letter-spacing: .12em;
+    color: var(--accent-ui); overflow-wrap: anywhere;
+}
+.rc-brand {
+    margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--rule);
+    font-size: 12px; line-height: 1.6; letter-spacing: .14em; color: var(--card-muted, var(--muted));
+    overflow-wrap: anywhere;
+}
+
+/* ---- 公式LINE・予約ページへの誘導 ---- */
+.cta-box { margin-top: 18px; text-align: center; }
+.btn-cta {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px;
+    padding: 10px 20px; border-radius: var(--btn-radius, 14px);
+    background: var(--cta-bg, var(--btn-bg)); color: var(--cta-ink, var(--btn-ink)); box-shadow: var(--btn-shadow, none);
+    font: 700 17px/1.4 var(--font-display); letter-spacing: .08em; text-decoration: none; text-align: center;
+    overflow-wrap: anywhere; animation: ctaPulse 2.4s ease-in-out 1.2s 2;
+}
+.btn-cta::after { content: "›"; margin-left: 10px; font-size: 1.3em; line-height: 1; }
+.btn-cta:active { transform: translateY(1px) scale(.99); }
+@keyframes ctaPulse { 0%, 100% { transform: none; } 50% { transform: scale(1.025); } }
+.cta-host { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+
+/* 誘導ボタンがあるときは「もう一度」を控えめにして、誘導を一番目立たせる */
+body[data-has-cta="1"] #btn-again {
+    background: transparent; color: var(--ink); box-shadow: none;
+    border: 1px solid var(--ghost-border, var(--panel-border)); font-size: 15px;
+}
+.btn-share { font-weight: 700; }
+
+/* ---- 埋め込み表示（HP の iframe・LINE 内ブラウザ向け）: 余白と装飾を抑える ---- */
+/* 高さを親へ知らせるので、画面の高さ(vh)に連動する最小値は使わない（高さが伸び続けるのを防ぐ） */
+body[data-embed="1"] { min-height: 0; }
+body[data-embed="1"] .stage {
+    min-height: 560px;
+    padding: calc(env(safe-area-inset-top, 0px) + 58px) calc(env(safe-area-inset-right, 0px) + 14px)
+             calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 14px);
+}
+body[data-embed="1"] .hero { padding: 0 0 14px; }
+body[data-embed="1"] .hero-eyebrow { display: none; }
+body[data-embed="1"] .hero-title { font-size: clamp(24px, 7.6vw, 32px); }
+body[data-embed="1"] .hero-lead { min-height: 0; margin-top: 8px; font-size: 13px; line-height: 1.7; }
+body[data-embed="1"] .panel { padding: 18px 14px 16px; box-shadow: none; }
+body[data-embed="1"] .theme-block { margin-top: 16px; }
+body[data-embed="1"] .play-area { min-height: 440px; }
+body[data-embed="1"] .result-card { box-shadow: none; animation-duration: .5s; }
+body[data-embed="1"] .result-actions { padding-bottom: 0; }
+body[data-embed="1"] .bg::before, body[data-embed="1"] .bg::after { animation: none; }
+
+/* ---- スマホ幅の仕上げ（iPhone SE 320px 〜 大型 430px） ---- */
+.result-card, .panel, .cta-box, .result-actions { max-width: 100%; min-width: 0; }
+.rc-row dd { min-width: 0; overflow-wrap: anywhere; }
+.rc-keyword, .rc-tag { max-width: 100%; overflow-wrap: anywhere; }
+
+@media (max-width: 374px) {
+    .stage {
+        padding-left: calc(env(safe-area-inset-left, 0px) + 14px);
+        padding-right: calc(env(safe-area-inset-right, 0px) + 14px);
+    }
+    .panel { padding: 18px 12px 16px; }
+    .result-card { padding: 22px 14px 18px; }
+    .rc-lead { font-size: 16px; }
+    .rc-message { font-size: 14px; padding: 12px 10px; }
+    .rc-row { gap: 8px; font-size: 12px; }
+    .btn-primary, .btn-ghost { font-size: 16px; letter-spacing: .06em; }
+    .btn-ghost { font-size: 14px; }
+    .btn-cta { font-size: 16px; letter-spacing: .04em; padding: 10px 14px; }
+    .chip { padding: 0 12px; font-size: 13px; }
+    .ctl-btn { padding: 0 12px; font-size: 12px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+    .play-area { min-height: 88vh; min-height: 88dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .btn-cta { animation: none; }
+}

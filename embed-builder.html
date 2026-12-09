@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f4f5fa">
+    <title>診断ページの埋め込みコードを作る | マヤ暦KIN診断 Stage Edition</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔧</text></svg>">
+
+    <!-- フォント（読み込めなくてもフォールバックで崩れない） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/builder.css">
+</head>
+<body>
+    <header class="b-head">
+        <p class="b-eyebrow">占い師・マヤ暦アドバイザーのみなさまへ</p>
+        <h1>診断ページの埋め込みコードを作る</h1>
+        <p class="b-lead">屋号やテーマなどを入れると、右（スマホでは下）のプレビューがすぐ変わります。</p>
+        <p class="b-lead">できたURLやコードをコピーして、公式LINEやホームページに貼るだけです。</p>
+        <p class="b-lead">入れた内容はこの画面の中だけで使い、どこにも送りません。</p>
+    </header>
+
+    <main class="b-layout">
+        <!-- 1. 入力 -->
+        <div class="b-col-form">
+            <form id="b-form" class="b-card" novalidate autocomplete="off">
+                <h2 class="b-h2">1. 診断ページの内容を決める</h2>
+
+                <div class="b-field">
+                    <label for="f-brand" class="b-label">屋号・お名前（任意）</label>
+                    <input id="f-brand" name="brand" type="text" autocomplete="off" placeholder="例: ○○ 占いルーム"
+                           aria-describedby="hint-brand count-brand err-brand">
+                    <p id="hint-brand" class="b-hint">診断ページの上部と結果に表示されます。</p>
+                    <p id="count-brand" class="b-count" aria-live="polite"></p>
+                    <p id="err-brand" class="b-msg b-msg-err" hidden></p>
+                </div>
+
+                <fieldset class="b-field b-fieldset" aria-describedby="hint-theme">
+                    <legend class="b-label">演出テーマ</legend>
+                    <p id="hint-theme" class="b-hint">診断のときに流れる演出の雰囲気です。プレビューで見比べられます。</p>
+                    <div id="theme-cards" class="b-themes"></div>
+                </fieldset>
+
+                <div class="b-field">
+                    <label class="b-check" for="f-lock">
+                        <input id="f-lock" name="lockTheme" type="checkbox" aria-describedby="hint-lock">
+                        <span>お客さんにテーマを変えさせない（テーマ固定）</span>
+                    </label>
+                    <p id="hint-lock" class="b-hint">チェックすると、お客さん側のテーマ切替ボタンが隠れます。</p>
+                </div>
+
+                <div class="b-field">
+                    <label for="f-cta-url" class="b-label">誘導先のURL（公式LINE・予約ページなど）</label>
+                    <input id="f-cta-url" name="ctaUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://lin.ee/xxxxxxx"
+                           aria-describedby="hint-cta-url err-cta-url">
+                    <p id="hint-cta-url" class="b-hint">診断結果の下にボタンが出ます。空欄ならボタンは出ません。</p>
+                    <p id="err-cta-url" class="b-msg b-msg-err" hidden></p>
+                </div>
+
+                <div class="b-field">
+                    <label for="f-cta-text" class="b-label">ボタンの文言（24文字まで）</label>
+                    <input id="f-cta-text" name="ctaText" type="text" autocomplete="off"
+                           aria-describedby="count-cta-text err-cta-text">
+                    <p id="count-cta-text" class="b-count" aria-live="polite"></p>
+                    <p id="err-cta-text" class="b-msg b-msg-err" hidden></p>
+                </div>
+
+                <details class="b-details">
+                    <summary>くわしい設定</summary>
+                    <div class="b-details-body">
+                        <div class="b-field">
+                            <label for="f-base" class="b-label">設置先のURL（診断ページ stage.html を公開した場所）</label>
+                            <input id="f-base" name="base" type="url" inputmode="url" autocomplete="off"
+                                   aria-describedby="hint-base msg-base">
+                            <p id="hint-base" class="b-hint">ふだんは変えなくて大丈夫です。診断ページを公開したURLを、https:// から入れます。</p>
+                            <p id="msg-base" class="b-msg" hidden></p>
+                        </div>
+
+                        <div class="b-field">
+                            <label for="f-height" class="b-label">ホームページでの高さ（px）</label>
+                            <input id="f-height" name="height" type="number" inputmode="numeric" step="10"
+                                   aria-describedby="hint-height msg-height">
+                            <p id="hint-height" class="b-hint"></p>
+                            <p id="msg-height" class="b-msg" hidden></p>
+                        </div>
+
+                        <div class="b-field">
+                            <label class="b-check" for="f-auto">
+                                <input id="f-auto" name="autoHeight" type="checkbox" checked aria-describedby="hint-auto">
+                                <span>高さを自動で合わせるスクリプトも付ける</span>
+                            </label>
+                            <p id="hint-auto" class="b-hint">ホームページ作成サービスによってはスクリプトが消されます。その場合も高さ固定で表示されます。</p>
+                        </div>
+                    </div>
+                </details>
+            </form>
+        </div>
+
+        <!-- 2. プレビュー（PCでは右側に固定） -->
+        <aside class="b-col-preview" aria-labelledby="pv-title">
+            <div class="b-preview-inner b-card">
+                <h2 class="b-h2" id="pv-title">2. プレビュー</h2>
+                <p class="b-hint">お客さんのスマホに出る表示です。入力すると少し待ってから切り替わります。</p>
+
+                <div class="b-seg" role="group" aria-label="プレビューの幅">
+                    <button type="button" class="b-seg-btn" data-width="320" aria-pressed="false">iPhone SE<small>320px</small></button>
+                    <button type="button" class="b-seg-btn" data-width="375" aria-pressed="true">標準<small>375px</small></button>
+                    <button type="button" class="b-seg-btn" data-width="430" aria-pressed="false">大きめ<small>430px</small></button>
+                </div>
+
+                <div id="pv-wrap" class="b-pv-wrap">
+                    <iframe id="pv-frame" class="b-pv-frame" title="診断ページのプレビュー"
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
+                            referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+                    <p id="pv-empty" class="b-pv-empty">設置先のURLを直すと、ここにプレビューが出ます。</p>
+                </div>
+
+                <div class="b-pv-actions">
+                    <button type="button" id="pv-sample" class="b-btn b-btn-sub" hidden>見本の結果で確認</button>
+                    <p id="pv-sample-note" class="b-hint" hidden>プレビューの中で生年月日を入れて確認できます。</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 3. できあがり -->
+        <div class="b-col-output">
+            <section class="b-card" aria-labelledby="out-title">
+                <h2 class="b-h2" id="out-title">3. できあがったものをコピーする</h2>
+
+                <div class="b-out">
+                    <h3 class="b-h3">公式LINEに貼る専用URL</h3>
+                    <div class="b-copyrow">
+                        <label for="out-url" class="b-sr">公式LINEに貼る専用URL</label>
+                        <input id="out-url" type="text" readonly spellcheck="false" aria-describedby="how-url">
+                        <button type="button" class="b-btn" id="copy-url" data-copy-from="out-url" data-status="status-url" disabled>コピー</button>
+                    </div>
+                    <p class="b-status" id="status-url" role="status" aria-live="polite"></p>
+                    <p class="b-linkrow"><a id="open-url" class="b-link" target="_blank" rel="noopener noreferrer" hidden>開いて確認（新しいタブ）</a></p>
+                    <p id="how-url" class="b-hint">貼り方: LINE公式アカウントの管理画面 → リッチメニュー（またはあいさつメッセージ）→ アクションを「リンク」にして、このURLを貼ります。</p>
+                </div>
+
+                <div class="b-out">
+                    <h3 class="b-h3">ホームページに貼るコード</h3>
+                    <p class="b-hint">「iframe（アイフレーム）」は、ほかのページを枠の中に表示する仕組みです。下のコードをそのまま貼ります。</p>
+                    <label for="out-code" class="b-sr">ホームページに貼るコード</label>
+                    <textarea id="out-code" class="b-code" readonly spellcheck="false" rows="9" wrap="off" aria-describedby="how-code"></textarea>
+                    <div class="b-copyrow b-copyrow-end">
+                        <button type="button" class="b-btn" id="copy-code" data-copy-from="out-code" data-status="status-code" disabled>コピー</button>
+                    </div>
+                    <p class="b-status" id="status-code" role="status" aria-live="polite"></p>
+                    <p id="how-code" class="b-hint">貼り方: WordPress は「カスタムHTML」ブロック、Wix は「埋め込み → HTMLコード」、ペライチ・ジンドゥーは「HTML」パーツに貼ります。</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="b-foot">
+        <p>この画面は占い師向けの道具です。検索には表示されません。</p>
+    </footer>
+
+    <!-- 安全化と組み立て（stage 本体と同じファイルを使う）-->
+    <script src="js/stage/stage-params.js"></script>
+    <script src="js/stage/stage-contract.js"></script>
+    <script src="js/stage/themes/tarot.js"></script>
+    <script src="js/stage/themes/wamodern.js"></script>
+    <script src="js/stage/themes/pop.js"></script>
+    <script src="js/stage/themes/fever.js"></script>
+    <script src="js/stage/stage-embed.js"></script>
+    <script src="js/builder/builder-copy.js"></script>
+    <script src="js/builder/embed-builder.js"></script>
+</body>
+</html>

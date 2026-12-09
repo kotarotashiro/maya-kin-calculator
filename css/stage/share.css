@@ -1,0 +1,60 @@
+/* Stage Edition: シェア画像モーダル。色・フォントは body[data-theme] の変数（--panel-bg など）に合わせる。 */
+body.share-lock { overflow: hidden; }
+
+.share-overlay {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+             max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    background: rgba(4, 4, 14, .78);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    overflow-y: auto; overscroll-behavior: contain;
+}
+.share-overlay [hidden] { display: none !important; }
+
+.share-panel {
+    width: min(100%, 420px); max-width: 100%; margin: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 16px 14px 14px; text-align: center;
+    border-radius: var(--panel-radius, 18px);
+    background: var(--panel-bg, #1a1a2e); color: var(--ink, #fff);
+    border: 1px solid var(--panel-border, rgba(255, 255, 255, .3));
+    box-shadow: var(--panel-shadow, 0 14px 44px rgba(0, 0, 0, .5));
+    font-family: var(--font-body, system-ui, sans-serif);
+}
+.share-title { margin: 0; font: 700 17px/1.4 var(--font-display, system-ui, sans-serif); letter-spacing: .12em; color: var(--accent-ui, inherit); }
+.share-status { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1.6; color: var(--muted, inherit); }
+.share-img {
+    display: block; max-width: 100%; width: auto; height: auto; object-fit: contain;
+    max-height: 64vh;
+    max-height: max(160px, min(64dvh, calc(100dvh - 270px)));
+    border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, .45);
+    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; /* 長押しで保存できるように */
+}
+
+.share-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; }
+.share-btn {
+    flex: 1 1 130px; min-width: 0; min-height: 48px; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--btn-radius, 14px);
+    font: 700 16px var(--font-display, system-ui, sans-serif); letter-spacing: .08em; text-decoration: none; text-align: center;
+    cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.share-btn:active { transform: translateY(1px) scale(.99); }
+.share-btn-primary { border: 0; background: var(--btn-bg, #ffd36a); color: var(--btn-ink, #1a1a2e); box-shadow: var(--btn-shadow, none); }
+.share-btn-ghost { flex-basis: 100%; background: transparent; color: var(--ink, inherit); border: 1px solid var(--ghost-border, var(--panel-border, rgba(255, 255, 255, .4))); font-size: 15px; }
+.share-hint { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--muted, inherit); }
+
+/* HP の iframe 内: パネルを押したボタンの近く（--share-offset）に置き、画像は親ページの画面に収まる高さまで */
+.share-overlay.is-embed { align-items: flex-start; }
+.share-overlay.is-embed .share-panel { margin: var(--share-offset, 12px) auto 12px; }
+.share-overlay.is-embed .share-img { max-height: min(520px, 64vh); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .share-overlay { animation: shareFade .2s ease both; }
+}
+@keyframes shareFade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 359px) {
+    .share-panel { padding: 14px 10px 12px; }
+    .share-btn { flex-basis: 100%; }
+}
