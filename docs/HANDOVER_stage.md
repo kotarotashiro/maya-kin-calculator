@@ -11,7 +11,7 @@ STATUS: STAGE3_DONE
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
   2. 占い師納品用の買い切り配布ZIP（`dist/maya-kin-stage-edition-v1.0.zip`）および生成スクリプト（`scripts/build-stage-zip.mjs`）を完成。
   3. 販売・告知用テキスト一式（`docs/LAUNCH_KIT_stage.md`：note有料記事案・ココナラ出品案・SNS告知5本）を作成。
-- **テスト結果**: `npm test`（`tests/*.test.js` 102件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
+- **テスト結果**: `npm test`（`tests/*.test.js` 144件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
 
 ## 2. 占い師向けの使い方（そのまま説明に使える）
 1. 診断ページ一式（このフォルダ）を https で公開する（例: `https://example.com/maya/`）。
@@ -77,7 +77,7 @@ STATUS: STAGE3_DONE
 ## 8. 確認の手順
 ```
 npm test                                   # 全部
-node --test "tests/*.test.js"              # Stage だけ（102件）
+node --test "tests/*.test.js"              # Stage だけ（144件）
 ```
 画面は `python -m http.server` で配信して `http://127.0.0.1:8000/stage.html` と `http://127.0.0.1:8000/embed-builder.html`。
 例: `stage.html?theme=fever&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
@@ -113,3 +113,19 @@ node --test "tests/*.test.js"              # Stage だけ（102件）
 
 - `js/stage/stage-maya-copy.js`: 鑑定文（lead と message）を、20の紋章 x 13の音から組み立てる（`StageMayaCopy.build(kin)`）。message は大事な順（紋章の文A → 音の文 → 紋章の文B）に並べてある。
 - `StageShareCard.fitMessage`（stage-sharecard.js）: 共有画像で本文が行数に収まらないとき、後ろの文から外して「。」までの文だけを出す（途中で切らない。1文目すら収まらないときだけ最終行を「…」にする）。
+
+## 11. ポップガチャの3D演出（Three.js・2026-12-10）
+
+星灯りタロット（第9節）と同じ作りで、ポップガチャを「ツヤツヤの立体カプセル × おもちゃ撮影スタジオ」にした。仕様の原本は `C:\Users\田代\.gemini\antigravity\brain\32d911ad-b19b-4e7e-81d2-471ebc7be7b1\CLAUDE_HANDOFF_pop_threejs.md`（第2節・第4節）。入力画面・結果画面・背景の見た目は `css/stage/theme-pop.css`（別の担当が作り替え）、演出まわりの CSS は `css/stage/theme-pop-play.css`。
+
+- 構成: `js/stage/themes/pop.js`（指揮・CSS 版へのフォールバック・待機）／`pop-3d.js`（Three.js の場面・動き・後始末）／`pop-3d-medal.js`（メダルの文字入りテクスチャ・色の整え方・部品づくり＝カプセル・メダル・紙吹雪と星・環境マップ・影）／`js/stage/assets/pop-textures.js`（メダル枠 512x512 とスタジオ背景 1280x720 の Data URI。自動生成なので手で編集しない）。待機の部品は星灯りタロットの `tarot-3d-hold.js`（`StageTarotHold`）を使い回す。読み込み順は three → pop-textures（defer）→ tarot 一式 → pop-3d-medal → pop-3d → pop。
+- 流れ（総 4200ms。performance.now 基準）: 0–0.85s 斜めに回って落下し床で2回弾む（影が連動。0.4s の着地で pon）→ 0.85–2.1s ガタガタ揺れる（段の変わり目で一瞬止まる。後半は速く小刻み。shake+picopico を 0.85 / 1.3 / 1.75s。合わせ目から金の光、カメラが少し寄る）→ 2.1–2.9s 上下の殻が弾け飛びメダルが1回転して正面へ（pon、2.35s に fanfare。紙吹雪と立体の星）→ 2.9–4.2s 余韻（2.9s で「ゲットしたよ！」、3.45s に光沢の筋が1回走って字幕を消す）→ 待機。`onPhase` は drop / land / shake / shake2 / shake3 / open / prize / linger / shimmer。フレームが飛んだときは全部通知し、音は最後の1つだけ（タロットと同じ）。
+- 見た目: カプセルの上半分は半透明クリア（内側と外側の2枚。うっすら紋章色に染める）、下半分はキャンディ樹脂（MeshPhysicalMaterial。clearcoat）、合わせ目に白いリム。色は `StagePopMedal.candyColor(result.accent)`: 赤→コーラルレッド #ff4558、青→スカイブルー #1ea7f2、黄→サンフラワーイエロー #ffbb1c、それ以外の色→彩度を上げた同じ色相、彩度が低い（白・灰・不正な値）→パールホワイト #ebe5f5（ごく淡いラベンダー。クリーム背景に溶けないよう iridescence 0.85 と陰影も足す）＋金のリム。合わせ目のリムは球よりほんの少し大きいだけ（半径 0.985R・太さ 0.032）。メダルは側面と縁がサテンゴールド（#e5b94c, metalness .75, roughness .28）、表は 1024x1024 の CanvasTexture（面の地色はクリーム #fff6dc）（`StagePopTextures.medal` の上に バッジ・名前・音を丸ゴシック `Zen Maru Gothic` の濃いインディゴ #2b2e4a で。名前は円に収まるよう縮小・2行）、裏はサテンゴールドの星。床の接地影は放射グラデーションで、高さに応じて大きさ・濃さが変わる。紙吹雪（72片。スマホは44）と立体の星（16個。スマホは10個）は InstancedMesh。
+- 禁止にしたもの: ワイヤーフレームの輪、白い輪っか、端で切れる衝撃波。光（合わせ目・背後・開封の閃光）はすべて通常合成の放射グラデーション（加算合成は使わない。第9節の注意と同じ）で、背後の光は見えている範囲の94%以内に収める。
+- 質感の注意: メダルの表と裏は環境マップを切り、ACES のトーンマップも通さない（`toneMapped: false`。通すとクリームが灰色に寄るため）。ライトが強い（面の明るさが 1.5 倍前後）ので、色 0xb8b8b8＋emissive 0.16 で下げて、描画結果が約 #eee5d0（右側の明るい所は #fffbe0）のはっきりしたクリームになるよう合わせた。文字は濃いインディゴのまま読める。環境マップは明るい擬似スタジオ（暗めの球に白いソフトボックス）で、ガチャ玉とメダルの縁のツヤに使う。
+- 待機: `holdsForTap: true`。controller は低モーション設定でないときだけ `ctx.holdBegin` を渡し、4.2秒に `holdBegin()` が呼ばれる（打ち切りは planned+1200ms まで）。`StageTarotHold.create` に任意の `label` と `btnClass` を足した（省略時はタロットの文言・クラスのまま）。ポップは「タップして結果をみる」・`pp-hold-btn`（白地＋インディゴ2px縁＋下に厚みの影。:active で沈む）。メダルは浮遊し、ポインターに合わせて最大約 17° 傾き、金の光と光沢の筋が追従する。タップ・クリック・Enter・Space で 0.45 秒フェード、スキップ・Escape は即結果。30秒を超えたら描画を4フレームに1回へ間引く。待機に入ったあとの失敗（文脈喪失・部品の例外）は CSS 版へ戻らず結果へ進む。最初のフレームを描く前に安全タイマー（4.23秒）が来たときは、空の待機にせず結果へ進む。ボタンの浮遊は transform（`.is-abs` の translateX(-50%) を保つ別キーフレーム）、フォーカスの輪はインディゴ #2b2e4a。低モーションでは従来どおり 900ms の「診断中…」→結果（3D も待機も無し）。
+- 使えない・失敗したとき: THREE・`StagePopTextures`・WebGL が無ければ最初から CSS 版（落下→揺れ→開封→景品カード。`css/stage/theme-pop-play.css` の `.pp-*`。待機は景品カードが浮遊して同じボタン）。3D の途中の失敗は `console.warn('[stage] pop 3D failed…')` のうえ、残り時間に収めた CSS 版へ。後始末は終了・abort・例外のどれでも1回だけ（rAF 停止、リスナー解除、Geometry/Material/Texture/InstancedMesh の dispose、renderer.dispose → forceContextLoss、canvas 除去）。
+- 画面への収まり: canvas は画面（viewport）いっぱいに広げ、演出エリアとの位置のずれは `left/top` とカメラの `setViewOffset` で合わせる（`layout()`。resize・orientationchange・scroll で再計算）。落下・殻・紙吹雪が演出エリアの上端で切れない。画素数は約 250 万までで、超える画面は DPR を下げる。落下の開始位置と光の大きさは、画面の上端・端までの近さから決める。カメラは「メダルが幅 2.8、高さ 3.5 の範囲に収まる」距離（`NEED_W` / `NEED_H`）で、細い画面は幅、横長は高さで決まる。見る点を少し下げて絵を上へ寄せ、下に待機ボタンの場所をあけた。390x844・320x568 で、再生中に body.scrollHeight == clientHeight を確認。1024x768 でも、はみ出す物なしを目で確認。
+- 配布ZIP: `scripts/build-stage-zip.mjs` は `css/stage`・`js/stage`・`js/vendor` を丸ごと入れるので、変更不要（テストで確認済み）。embed-builder.html は `pop.js` をテーマ一覧のためだけに読む（3D の部品は読まない。意図どおり）。
+- 確認の方法: `python -m http.server` で出して stage.html を開き、テーマ「ポップガチャ」で再生（サーバーを使えないときは、stage.html を複製して仮想時計の差し替えと再生の呼び出しを足した確認用 HTML を作り、iframe に入れて Chrome headless（`--use-angle=swiftshader --enable-unsafe-swiftshader --allow-file-access-from-files --virtual-time-budget`）で撮れる。headless は幅 500 未満の窓を作れないので、iframe で画面サイズを再現する）。THREE を消す（`delete window.THREE`）と CSS 版で最後まで動く。コマ撮り確認には、`performance.now`・`setTimeout`・`requestAnimationFrame` を仮想時計に差し替え、16.67ms ずつ進める方法が使える（再生はすべて performance.now 基準のため）。
+- テスト: `tests/stage-pop3d.test.js`（登録・色・字の当てはめ・落下・CSS 版・静的検査）／`tests/stage-pop3d-play.test.js`（偽の THREE で play() を動かし、abort 各所の後始末・安全タイマー・phase 通知・待機・傾き・間引き）／`tests/stage-pop-flow.test.js`（実の controller + pop.js で通し・低速端末・スキップ・低モーション）／`tests/stage-pop3d-robust.test.js`（three.min.js に使う API があるか・layout の再計算経路・画素数の上限・描く前の安全タイマー・準備中や描画中の文脈喪失 → CSS 版 → 待機 → 結果）／`tests/helpers/pop-world.js`（tarot-world.js の偽の THREE・時計を使い回し、足りない部品を足す。作った Geometry/Material/Texture を全部記録して dispose 漏れを調べる）。

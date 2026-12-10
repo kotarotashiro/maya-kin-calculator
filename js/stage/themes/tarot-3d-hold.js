@@ -8,6 +8,7 @@
  * - マウスで 10px 以上ドラッグして離したとき、修飾キー付き・長押しのリピート・変換中の Enter / Space では進まない。
  * - ポインターの位置は tilt（-1〜1）として渡す。カードを傾ける側が使う。
  * 読み込み時に DOM を触らない（create の中でだけ触る）。結果の文字は入れない（固定の文言だけ）。
+ * ポップガチャも使い回す（create の label / btnClass で文言とクラスを変える。待機中の .tr-holding はテーマ側の CSS で見た目を付ける）。
  */
 (function (root) {
     'use strict';
@@ -20,13 +21,16 @@
     const clamp = (v) => Math.min(1, Math.max(-1, v));
 
     /**
-     * opts = { container, signal, flow?, onTilt?(x, y) }
+     * opts = { container, signal, flow?, onTilt?(x, y), label?, btnClass? }
+     * label / btnClass: ボタンの文言とクラス（ポップガチャなど、他のテーマが変えるための任意の指定。省略時はタロットのまま）
      * 戻り値 = { promise, tilt, button, advance(), dispose() }
      * promise は 'click' | 'key' | 'abort' で解決する（reject しない）。dispose() は何度呼んでもよい。
      */
     function create(opts) {
         const doc = root.document;
         const { container, signal, flow, onTilt } = opts;
+        const label = (typeof opts.label === 'string' && opts.label) ? opts.label : LABEL;
+        const btnClass = (typeof opts.btnClass === 'string' && opts.btnClass) ? opts.btnClass : 'tr-hold-btn';
         const bornAt = performance.now();
         const tilt = { x: 0, y: 0 };
         let resolveFn = () => {};
@@ -39,8 +43,8 @@
 
         const btn = doc.createElement('button');
         btn.type = 'button';
-        btn.className = 'tr-hold-btn' + (flow ? '' : ' is-abs');
-        btn.textContent = LABEL;
+        btn.className = btnClass + (flow ? '' : ' is-abs');
+        btn.textContent = label;
         container.appendChild(btn);
         try { btn.focus({ preventScroll: true }); } catch (e) { /* フォーカスできなくても進める */ }
 

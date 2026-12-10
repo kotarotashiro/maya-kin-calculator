@@ -104,6 +104,19 @@ test('h1) 部品: 本物の button を出してフォーカスを移し、300ms 
     assert.equal(container.classes.has('tr-holding'), false, 'cursor 用のクラスは外れる');
 });
 
+test('h1a) 部品: label と btnClass を渡すと、ボタンの文言とクラスを変えられる（ポップガチャ）。省略・空文字・文字列でない値は、タロットのまま', () => {
+    const mk = (extra) => {
+        const W = makeWorld(['js/stage/themes/tarot-3d-hold.js']);
+        const h = W.sb.StageTarotHold.create(Object.assign({ container: W.sb.document.createElement('div'), signal: new AbortController().signal }, extra));
+        const r = { text: h.button.textContent, cls: h.button.className };
+        h.dispose();
+        return r;
+    };
+    assert.deepEqual(mk({ label: 'タップして結果をみる', btnClass: 'pp-hold-btn' }), { text: 'タップして結果をみる', cls: 'pp-hold-btn is-abs' });
+    assert.deepEqual(mk({ label: 'x', btnClass: 'y', flow: true }), { text: 'x', cls: 'y' });
+    [{}, { label: '', btnClass: '' }, { label: 5, btnClass: {} }].forEach((o) => assert.deepEqual(mk(o), { text: 'タップして鑑定結果を見る', cls: 'tr-hold-btn is-abs' }));
+});
+
 test('h1b) 部品: iOS 向け。待機中は container に tr-holding（cursor:pointer）が付き、click が出なくても container の pointerup で進む。二重に来ても1回', async () => {
     const { W, container, h } = holdWorld();
     assert.ok(container.classes.has('tr-holding'));
@@ -337,10 +350,11 @@ const runApp = (A, theme) => {
     return o;
 };
 
-test('h7) controller: 待機するテーマには holdBegin を渡す。他のテーマ（和モダン・ポップ・フィーバー・待機なし）には渡さず、待機フラグも無い', async () => {
+test('h7) controller: 待機するテーマには holdBegin を渡す。他のテーマ（和モダン・フィーバー・待機なし）には渡さず、待機フラグも無い', async () => {
     const A = appWorld(false);
     assert.equal(A.sb.StageThemes.get('tarot').holdsForTap, true);
-    ['wamodern', 'pop', 'fever'].forEach((id) => assert.equal(A.sb.StageThemes.get(id).holdsForTap, undefined, id));
+    ['wamodern', 'fever'].forEach((id) => assert.equal(A.sb.StageThemes.get(id).holdsForTap, undefined, id));
+    assert.equal(A.sb.StageThemes.get('pop').holdsForTap, true, 'ポップも待機する（tests/stage-pop3d.test.js・stage-pop-flow.test.js）');
     const o1 = runApp(A, 'plain');
     await advance(A.W, 100);
     assert.equal(A.seen.plain, 'undefined', '待機なしのテーマには holdBegin が無い');

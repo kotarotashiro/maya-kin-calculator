@@ -1,0 +1,81 @@
+/* ポップガチャの演出まわり（3D 版の字幕・canvas・待機ボタン／3D が使えないときの CSS 版）。
+   見た目の土台（入力画面・結果画面・背景）は theme-pop.css。ここは「演出中」だけ。 */
+
+/* ---- 3D 演出（pop-3d.js）。canvas は画面いっぱいに広げる（演出エリアの上端で落下・殻・紙吹雪が切れないように）。
+   位置（left / top）と大きさは JS が画面に合わせて入れる。背景は透明（後ろにスタジオが見える） ---- */
+.pp3d-canvas {
+    position: absolute; left: 0; top: 0;
+    display: block; max-width: none; pointer-events: none; z-index: 1;
+}
+.pp3d-caption {
+    position: absolute; left: 50%; bottom: 3%; z-index: 2; margin: 0; transform: translateX(-50%); pointer-events: none;
+    padding: 7px 20px; border: 2px solid #2b2e4a; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 #2b2e4a;
+    font: 900 20px/1.3 var(--font-display, "Zen Maru Gothic", sans-serif); color: #2b2e4a; white-space: nowrap;
+    transition: opacity .4s ease;
+}
+.pp3d-caption.is-hide { opacity: 0; }
+
+/* ---- 待機: 「タップして結果をみる」（tarot-3d-hold.js を使い回す。本物の button）。おもちゃのボタン ---- */
+.pp-hold-btn {
+    appearance: none; -webkit-appearance: none; margin: 0; padding: 12px 28px; min-height: 48px;
+    border: 2px solid #2b2e4a; border-radius: 999px; background: #fff; color: #2b2e4a; cursor: pointer;
+    font: 900 17px/1.2 var(--font-display, "Zen Maru Gothic", sans-serif); letter-spacing: .08em; white-space: nowrap;
+    box-shadow: 0 5px 0 #2b2e4a; opacity: 0;
+    animation: ppHoldIn .6s ease .1s forwards, ppHoldBob 2.2s ease-in-out 1s infinite; /* 浮遊は transform（レイアウトを動かさない） */
+}
+.pp-hold-btn.is-abs { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); z-index: 3; animation-name: ppHoldIn, ppHoldBobAbs; }
+.pp-hold-btn:active { animation: none; opacity: 1; box-shadow: 0 1px 0 #2b2e4a; transform: translateY(4px); }
+.pp-hold-btn.is-abs:active { transform: translateX(-50%) translateY(4px); }
+.pp-hold-btn:focus-visible { outline: 3px solid #2b2e4a; outline-offset: 4px; } /* クリーム色の背景でもはっきり（インディゴ。3:1 以上） */
+.pp-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .35s ease; }
+body[data-theme="pop"] .tr-holding { cursor: pointer; touch-action: manipulation; } /* 待機中だけ。iOS がタップを click にするため（演出エリアと #screen-play に付く） */
+@keyframes ppHoldIn { to { opacity: 1; } }
+@keyframes ppHoldBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes ppHoldBobAbs { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-8px); } }
+
+/* ---- CSS 版（WebGL が使えない・途中で失敗したとき）。カプセルが落ちて揺れて開き、景品カードが出る ---- */
+.pp-wrap { --cap: #ff5c77; position: relative; width: 100%; height: 440px; display: flex; align-items: center; justify-content: center; }
+.pp-capsule { position: relative; width: 150px; height: 210px; opacity: 0; filter: drop-shadow(0 14px 0 rgba(43, 46, 74, .14)); }
+.is-drop .pp-capsule { opacity: 1; animation: ppDrop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+.is-shake .pp-capsule { animation: ppShake .42s ease-in-out infinite; }
+@keyframes ppDrop { from { transform: translateY(-340px) rotate(-14deg); } to { transform: none; } }
+@keyframes ppShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-11deg) translateX(-6px); } 50% { transform: rotate(10deg) translateX(6px); } 80% { transform: rotate(-6deg); } }
+.pp-half { position: absolute; left: 0; width: 100%; border: 3px solid #2b2e4a; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .35s .15s; }
+.pp-top { /* 上半分は半透明のクリア */
+    top: 0; height: 52%; border-radius: 75px 75px 8px 8px; border-bottom-width: 2px;
+    background: color-mix(in srgb, var(--cap) 14%, #fff); background: rgba(255, 255, 255, .72);
+    box-shadow: inset 14px 10px 0 rgba(255, 255, 255, .7);
+}
+.pp-bot { /* 下半分はツヤのキャンディ色 */
+    bottom: 0; height: 48%; border-radius: 8px 8px 75px 75px; border-top-width: 2px; background: var(--cap);
+    box-shadow: inset 12px 8px 0 rgba(255, 255, 255, .35), inset -10px -10px 0 rgba(43, 46, 74, .12);
+}
+.is-open .pp-top { transform: translate(-34px, -120px) rotate(-30deg); opacity: 0; }
+.is-open .pp-bot { transform: translate(28px, 90px) rotate(20deg); opacity: 0; }
+.pp-prize {
+    position: absolute; left: 50%; top: 50%; width: min(78vw, 300px); margin-left: calc(min(78vw, 300px) / -2); margin-top: -96px;
+    padding: 18px 12px 20px; text-align: center; background: #fffbea; border: 4px solid #e5b94c; border-radius: 36px; box-shadow: 0 0 0 2px #2b2e4a, 0 7px 0 2px #2b2e4a, 0 22px 30px rgba(43, 46, 74, .16); opacity: 0; transform: scale(.2);
+}
+.is-prize .pp-prize { animation: ppPrize .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ppPrize { from { opacity: 0; transform: scale(.2) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+.pp-p-badge { display: inline-block; padding: 5px 16px; border-radius: 999px; background: var(--cap); color: #fff; font: 900 16px var(--font-en, "Zen Maru Gothic", sans-serif); letter-spacing: .1em; text-shadow: 0 1px 0 rgba(43, 46, 74, .35); }
+.pp-p-name { margin: 10px 0 2px; font: 900 clamp(36px, 12vw, 48px)/1.2 var(--font-display, "Zen Maru Gothic", sans-serif); color: #2b2e4a; overflow-wrap: anywhere; }
+.pp-p-sub { font-size: 18px; font-weight: 700; color: #4a4e72; letter-spacing: .12em; }
+.pp-caption {
+    position: absolute; left: 50%; bottom: 3%; margin: 0; transform: translateX(-50%); white-space: nowrap;
+    padding: 7px 20px; border: 2px solid #2b2e4a; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 #2b2e4a;
+    font: 900 20px/1.3 var(--font-display, "Zen Maru Gothic", sans-serif); color: #2b2e4a; transition: opacity .4s ease;
+}
+.pp-caption.is-hide { opacity: 0; }
+/* 時間が足りないときは動きを速くする */
+.pp-wrap.is-fast .pp-half, .pp-wrap.is-fast .pp-prize { transition-duration: .2s; animation-duration: .3s; }
+/* CSS 版の待機: 景品カードがふわふわ浮く。抜けるときは 450ms でフェードアウト */
+.pp-wrap.is-hold .pp-prize { animation: ppFloat 3.4s ease-in-out infinite; opacity: 1; transform: none; }
+@keyframes ppFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+.pp-wrap.is-leave { opacity: 0; transition: opacity .45s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pp-hold-btn { animation: none; opacity: 1; }
+    .pp3d-caption, .pp-caption { transition: none; }
+    .pp-wrap.is-hold .pp-prize { animation: none; }
+}
