@@ -1,12 +1,15 @@
 /**
  * テーマ: 星灯りタロット（大人の女性向け）
  * 濃紺 x シャンパンゴールド。光の粒が舞い、カードが3Dでめくれて結果が現れる。
- * 登録時に DOM は触らない（play の中でだけ触る）。
+ * 指揮役: WebGL が使えれば tarot-3d.js（Three.js）で流し、使えない・途中で失敗したときは
+ * 従来の CSS 演出（playCss）に、残り時間へ収めて切り替える。
+ * 登録時に DOM・THREE は触らない（play の中でだけ触る）。
  */
 (function (root) {
     'use strict';
 
-    const DURATION = 4400; // ms
+    const DURATION = 4600; // ms（3D 版の総時間。CSS 版もこの枠に収める）
+    const CSS_PLAN = [80, 1500, 2300, 3500, 4400]; // CSS 版の段取り（入場・溜め・反転・余韻・終わり）
     const GOLD = ['#f6e3a8', '#e8c872', '#fff7df', '#c9b2ff', '#a9c4ff'];
 
     // カード裏面の模様（固定の文字列。ユーザーデータは入れない）
@@ -20,6 +23,95 @@
         '<path d="M60 30 q8 8 0 16 q-8 -8 0 -16z M60 154 q8 8 0 16 q-8 -8 0 -16z" fill="currentColor" opacity=".7"/>' +
         '</svg>';
 
+    /** 3D 版。フェーズごとに音と字幕を合わせる。失敗したら reject（呼び出し側が CSS 版へ切り替える） */
+    async function play3d(ctx, T3D) {
+        const { stageEl, result, audio, effects: E, fx, signal } = ctx;
+        const caption = E.el('p', 'tr3d-caption', '星が、あなたの名前を呼んでいます');
+        stageEl.appendChild(caption);
+        // フレームが飛んで phase をまとめて越えたときは、字幕は全部反映し、音は最新の phase だけ鳴らす（二重に鳴らさない）
+        const onPhase = (name, latest) => {
+            const sound = latest !== false;
+            if (name === 'descend') { if (sound) audio.play('harp'); }
+            else if (name === 'gather') { caption.textContent = 'カードがひらきます'; if (sound) audio.play('bell', { freq: 784 }); }
+            else if (name === 'flip') { if (sound) audio.play('sparkle'); }
+            else if (name === 'linger') caption.classList.add('is-hide');
+            else if (name === 'shimmer') { if (sound) audio.play('bell', { freq: 1318 }); }
+        };
+        try {
+            await T3D.play({ stageEl, result, signal, audio, fx, onPhase });
+        } finally {
+            if (caption.parentNode) caption.parentNode.removeChild(caption);
+        }
+    }
+
+    /** 従来の CSS 演出。usedMs = すでに使った時間。残りが少なければ間隔を詰め、ほぼ無ければ結果のカードだけ見せる */
+    async function playCss(ctx, usedMs) {
+        const { stageEl, result, audio, effects: E, fx, signal } = ctx;
+        const remain = Math.max(0, DURATION - usedMs);
+        const instant = remain < 800;
+        const k = Math.min(1, Math.max(0.35, remain / CSS_PLAN[4]));
+        // どの時刻も remain を越えさせない（k の下限で段取りが残りより長くなるのを防ぐ）
+        const at = CSS_PLAN.map((v) => Math.max(0, Math.min(v * k, remain - 40)));
+        const tl = E.timeline(signal);
+
+        const wrap = E.el('div', 'tr-wrap');
+        const card = E.el('div', 'tr-card');
+        const back = E.el('div', 'tr-face tr-back');
+        back.innerHTML = BACK_SVG;
+        const front = E.el('div', 'tr-face tr-front');
+        const name = E.el('div', 'tr-f-name', result.title);
+        front.append(
+            E.el('div', 'tr-f-badge', result.badge),
+            name,
+            E.el('div', 'tr-f-rule'),
+            E.el('div', 'tr-f-sub', result.subtitle)
+        );
+        card.append(back, front);
+        const caption = E.el('p', 'tr-caption', '星が、あなたの名前を呼んでいます');
+        wrap.append(card, caption);
+        if (k < 0.8) wrap.classList.add('is-fast'); // 時間が足りないときは動きを速くする
+        stageEl.appendChild(wrap);
+        name.style.fontSize = E.fitSize(Array.from(result.title).length, card.clientWidth - 36, 28, 16) + 'px';
+
+        if (instant) { // ほぼ時間が残っていない: 反転済みのカードをそのまま見せる
+            wrap.classList.add('is-fast', 'is-in');
+            card.classList.add('is-flip');
+            caption.classList.add('is-hide');
+            audio.play('sparkle');
+            await tl.at(remain);
+            return;
+        }
+
+        fx.ambient({
+            kind: 'dot', rate: 26, from: 'anywhere', colors: GOLD, size: [1.5, 4.5],
+            life: [1.6, 3.2], speed: [3, 16], drag: 0.2, fadeIn: 0.5
+        });
+        audio.play('harp');
+
+        await tl.at(at[0]);
+        wrap.classList.add('is-in');
+
+        await tl.at(at[1]);
+        card.classList.add('is-glow');
+        caption.textContent = 'カードがひらきます';
+        audio.play('bell', { freq: 784 });
+        fx.burst('dot', 0.5, 0.48, 28, { speed: [30, 150], colors: GOLD, size: [2, 5], life: [1, 1.9] });
+
+        await tl.at(at[2]);
+        card.classList.add('is-flip');
+        audio.play('sparkle');
+        fx.burst('star', 0.5, 0.48, 10, { speed: [40, 180], colors: GOLD, size: [3, 6], life: [0.9, 1.6], drag: 0.8 });
+
+        await tl.at(at[3]);
+        caption.classList.add('is-hide');
+        audio.play('bell', { freq: 1318 });
+        fx.burst('dot', 0.5, 0.48, 22, { speed: [20, 110], colors: GOLD, size: [2, 4.5], life: [1.2, 2] });
+
+        await tl.at(remain);
+    }
+
+    root.StageTarotFallback = { playCss, DURATION }; // テスト用: CSS 版を直接動かせるように
+
     root.StageThemes.register({
         id: 'tarot',
         label: '星灯りタロット',
@@ -29,53 +121,21 @@
         duration: DURATION,
 
         async play(ctx) {
-            const { stageEl, result, audio, effects: E, fx, signal } = ctx;
-            const tl = E.timeline(signal);
-
-            const wrap = E.el('div', 'tr-wrap');
-            const card = E.el('div', 'tr-card');
-            const back = E.el('div', 'tr-face tr-back');
-            back.innerHTML = BACK_SVG;
-            const front = E.el('div', 'tr-face tr-front');
-            const name = E.el('div', 'tr-f-name', result.title);
-            front.append(
-                E.el('div', 'tr-f-badge', result.badge),
-                name,
-                E.el('div', 'tr-f-rule'),
-                E.el('div', 'tr-f-sub', result.subtitle)
-            );
-            card.append(back, front);
-            const caption = E.el('p', 'tr-caption', '星が、あなたの名前を呼んでいます');
-            wrap.append(card, caption);
-            stageEl.appendChild(wrap);
-            name.style.fontSize = E.fitSize(Array.from(result.title).length, card.clientWidth - 36, 28, 16) + 'px';
-
-            fx.ambient({
-                kind: 'dot', rate: 26, from: 'anywhere', colors: GOLD, size: [1.5, 4.5],
-                life: [1.6, 3.2], speed: [3, 16], drag: 0.2, fadeIn: 0.5
-            });
-            audio.play('harp');
-
-            await tl.at(80);
-            wrap.classList.add('is-in');
-
-            await tl.at(1500);
-            card.classList.add('is-glow');
-            caption.textContent = 'カードがひらきます';
-            audio.play('bell', { freq: 784 });
-            fx.burst('dot', 0.5, 0.48, 28, { speed: [30, 150], colors: GOLD, size: [2, 5], life: [1, 1.9] });
-
-            await tl.at(2300);
-            card.classList.add('is-flip');
-            audio.play('sparkle');
-            fx.burst('star', 0.5, 0.48, 10, { speed: [40, 180], colors: GOLD, size: [3, 6], life: [0.9, 1.6], drag: 0.8 });
-
-            await tl.at(3500);
-            caption.classList.add('is-hide');
-            audio.play('bell', { freq: 1318 });
-            fx.burst('dot', 0.5, 0.48, 22, { speed: [20, 110], colors: GOLD, size: [2, 4.5], life: [1.2, 2] });
-
-            await tl.at(DURATION);
+            const T3D = root.StageTarot3D;
+            const t0 = performance.now();
+            let ok = false;
+            try { ok = !!(T3D && T3D.isSupported()); } catch (e) { ok = false; }
+            if (ok) {
+                try {
+                    await play3d(ctx, T3D);
+                    return;
+                } catch (err) {
+                    // 中断（スキップ・時間切れ）は何もせず抜ける。それ以外の失敗は軽い CSS 演出に切り替える
+                    if (ctx.signal.aborted || ctx.effects.isAbort(err)) return;
+                    console.warn('[stage] tarot 3D failed; falling back to CSS', err);
+                }
+            }
+            await playCss(ctx, performance.now() - t0);
         }
     });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -18,6 +18,7 @@ const INCLUDE_ITEMS = [
   "css/stage",
   "js/maya-calculator.js",
   "js/stage",
+  "js/vendor",
   "js/builder",
   "data/kin-table-1910-1929.js",
   "data/kin-table-1930-1949.js",
@@ -47,6 +48,7 @@ const GUIDE_TEXT = `============================================================
    ブラウザで診断画面が開きます。
 3) 画面上部のボタンで4つのテーマを切り替えられます：
    - 星灯りタロット（大人の女性・サロン向け）
+     ※3D演出です。古い端末などで3Dが使えない場合は、自動で軽い演出に切り替わります。
    - 和モダン金箔（本格占い向け）
    - ポップガチャ（子ども・ファミリー向け）
    - 激アツ確変（SNS動画・エンタメ向け）
@@ -106,7 +108,7 @@ if (process.platform === "win32") {
     [
       "-NoProfile",
       "-Command",
-      `Compress-Archive -Path "${STAGE_DIR}\\*" -DestinationPath "${OUT_ZIP}" -Force`,
+      `$ErrorActionPreference = 'Stop'; Compress-Archive -Path "${STAGE_DIR}\\*" -DestinationPath "${OUT_ZIP}" -Force`,
     ],
     { stdio: "inherit" },
   );
@@ -115,4 +117,5 @@ if (process.platform === "win32") {
 }
 
 rmSync(STAGE_DIR, { recursive: true, force: true });
+if (!existsSync(OUT_ZIP)) throw new Error(`ZIP was not created: ${OUT_ZIP}`);
 console.log(`Built package: ${OUT_ZIP}`);

@@ -104,3 +104,19 @@ body[data-theme="tarot"] .rc-rank { color: #f6e3a8; }
 .tr-f-sub { font-size: 14px; letter-spacing: .22em; color: #4a3a18; }
 .tr-caption { margin: 0; font-size: 14px; letter-spacing: .22em; color: #ebcf88; opacity: .9; transition: opacity .6s ease; text-align: center; }
 .tr-caption.is-hide { opacity: 0; }
+
+/* ---- 3D 演出（tarot-3d.js）。canvas は演出エリアの中央に、縁で粒が切れないよう少し大きく置く ---- */
+.tr3d-canvas {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: block; max-width: none; pointer-events: none; z-index: 1;
+}
+.tr3d-caption {
+    position: absolute; left: 0; right: 0; bottom: 3%; z-index: 2; margin: 0; text-align: center; pointer-events: none;
+    font-size: 14px; letter-spacing: .22em; color: #ebcf88; opacity: .9; text-shadow: 0 0 12px rgba(11, 16, 48, .9);
+    transition: opacity .6s ease;
+}
+.tr3d-caption.is-hide { opacity: 0; }
+/* WebGL が途中で使えなくなって CSS 版に切り替わったとき（時間が足りないので動きを速くする） */
+.tr-wrap.is-fast, .tr-wrap.is-fast .tr-card { transition-duration: .35s; }
+.tr-wrap.is-fast .tr-card { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tr3d-caption { transition: none; } }

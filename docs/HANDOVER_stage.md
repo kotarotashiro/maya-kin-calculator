@@ -11,7 +11,7 @@ STATUS: STAGE3_DONE
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
   2. 占い師納品用の買い切り配布ZIP（`dist/maya-kin-stage-edition-v1.0.zip`）および生成スクリプト（`scripts/build-stage-zip.mjs`）を完成。
   3. 販売・告知用テキスト一式（`docs/LAUNCH_KIT_stage.md`：note有料記事案・ココナラ出品案・SNS告知5本）を作成。
-- **テスト結果**: `npm test`（`tests/*.test.js` 37件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
+- **テスト結果**: `npm test`（`tests/*.test.js` 61件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
 
 ## 2. 占い師向けの使い方（そのまま説明に使える）
 1. 診断ページ一式（このフォルダ）を https で公開する（例: `https://example.com/maya/`）。
@@ -77,8 +77,24 @@ STATUS: STAGE3_DONE
 ## 8. 確認の手順
 ```
 npm test                                   # 全部
-node --test "tests/*.test.js"              # Stage だけ（37件）
+node --test "tests/*.test.js"              # Stage だけ（61件）
 ```
 画面は `python -m http.server` で配信して `http://127.0.0.1:8000/stage.html` と `http://127.0.0.1:8000/embed-builder.html`。
 例: `stage.html?theme=fever&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
 （`file://` でも開けるが、builder の「見本の結果で確認」と高さ自動調整は http(s) のときだけ動く）
+
+## 9. 星灯りタロットの3D演出（Three.js）
+
+- 構成: `js/stage/themes/tarot.js`（指揮・CSS 版へのフォールバック）／`js/stage/themes/tarot-3d.js`（Three.js の場面・動き・後始末）／`js/stage/themes/tarot-3d-face.js`（表面の絵・光の粒・光沢の筋・画像読み込み。読み込み順は face → 3d → tarot）／`js/stage/assets/tarot-textures.js`（カード画像の Data URI。file:// でも読める）／`js/vendor/three.min.js`（three@0.159.0・MIT。先頭の非推奨警告1文だけ削除。詳細は `js/vendor/THREE_README.txt`）。
+- 流れ（総 4600ms。performance.now 基準）: 降臨 0–1.2s → 溜め 1.2–2.1s → 反転 2.1–3.1s（光輪・星屑は 2.4s）→ 余韻 3.1–4.6s（光沢の筋は 3.55s〜）。`onPhase` で descend / gather / flip / linger / shimmer を通知し、音と字幕は tarot.js が鳴らす。
+- 使えない・失敗したとき: THREE や WebGL が無ければ最初から CSS 版。途中の失敗（文脈喪失など）は `console.warn` を出し、残り時間に収めた CSS 版へ切り替える。スキップ・時間切れは何もせず抜ける。
+- 後始末: 終了・abort・例外のどれでも1回だけ `dispose()`（rAF 停止、resize 解除、Geometry/Material/Texture の dispose、renderer.dispose → forceContextLoss、canvas 除去）。ブラウザで 60 回連続再生して WebGL の警告が出ないことを確認済み。
+- 画像の差し替え: `python scripts/build-tarot-textures.py <裏面> <表面フレーム>`（512×768 の JPEG 品質80、Data URI）。元画像はリポジトリに入れない。表面フレームは明るいアイボリーの紙。文字色は `drawFront` の `INK`（バッジ・飾り線 #9c7322／紋章名 #131a3d／サブタイトル #3b4266）。
+- 確認の方法: `python -m http.server` で出して stage.html を開く（file:// は内蔵ブラウザで開けない）。THREE を消す（`delete window.THREE`）と CSS 版で最後まで動く。
+- 配布ZIP: `scripts/build-stage-zip.mjs` の INCLUDE_ITEMS に `js/vendor` を追加済み（assets は `js/stage` に含まれる）。
+- 時間と中断: 経過時間は performance.now() 基準で、安全タイマーは play 開始の直後（最初の await より前）に張る（準備が長引いても約 4630ms で終わる）。重い段（renderer 生成・環境マップ・compileAsync）の間に setTimeout(0) を挟み、そのたびに abort を確かめる。compileAsync の確認中に abort されたら、canvas はすぐ外し、Material などの dispose は確認が終わってから（最長500ms）行う。
+- 音: フレームが飛んで phase を越えたとき、onPhase(name, latest) は全部呼ばれるが、音は latest=true の phase だけ鳴らす。
+- スクロール: 3D の canvas は演出エリアより上下に最大80px大きく置くが、画面（viewport）の外へは出さない（はみ出すとページが伸びて縦スクロールが出るため。`layout()` の ext）。base.css や body の overflow は触っていない。320×568 と 390×844 で、再生中に body.scrollHeight == clientHeight を確認済み。
+- WebGL 判定: 判定用の文脈と renderer の両方に `failIfMajorPerformanceCaveat: true`。ソフトウェア描画の端末は CSS 版になる。
+- embed-builder.html: tarot.js を読むのはテーマ一覧（名前・説明）のためだけで、builder 自体は演出を再生しない（3D の素材も three も読まない。意図どおり）。プレビューは iframe で stage.html を開くので、そこでは3D版も動く。
+- テスト: `tests/stage-tarot3d.test.js`（登録・素材・ZIP・CSS 版の時間配分）／`tests/stage-tarot3d-play.test.js`（偽の THREE・DOM・時計で play() を動かし、abort 各所の後始末・安全タイマー・phase 通知を確認）。
