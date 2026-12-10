@@ -17,12 +17,6 @@
         const MSG_BG = '#fff6e6', CHIP_BG = '#fff6dc', SUB_INK = '#5b5f7a';
         const PAL = ['#ff4558', '#f4be37', '#38b6ff', '#7ddc6a', '#b08cff', '#ff9a52'];   // 3D の紙吹雪と同じ6色
         const BASE = { red: '#ff4558', yellow: '#ffbb1c', blue: '#1ea7f2' };           // コーラル・ひまわり・スカイブルー
-        const RANK_FILL = {
-            R: [[0, '#fffaf0'], [1, '#f3e2c3']],
-            SR: [[0, '#e9f1ff'], [0.55, '#b4c9f2'], [1, '#dfe9ff']],
-            SSR: [[0, '#fff1ae'], [0.55, GOLD], [1, '#ffe287']],
-            UR: [[0, '#ffb3c4'], [0.22, '#ffe39a'], [0.44, '#bff2cc'], [0.66, '#a8d8ff'], [0.88, '#d9bcff'], [1, '#ffb3c4']]
-        };
         const f = U.fonts({ display: MARU, body: MARU, en: MARU });
         const acc = (R) => (U.sat(R.accent) < 0.2 ? '#9b8cff' : R.accent);   // 白KINの灰色が浮くので補正
 
@@ -87,29 +81,10 @@
             ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, Math.PI * 0.62, Math.PI * 0.78); ctx.stroke();
             ctx.restore();
         };
-        /** レア度のシール: 少し傾いた、白フチ＋インディゴ輪郭＋ななめのつや（R / SR / SSR / UR で色が変わる） */
-        const seal = (ctx, cx, cy, w, h, rank, text, tw) => {
-            const star = rank !== 'R' && RANK_FILL[rank];
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.087);
-            U.rr(ctx, -w / 2 - 5, -h / 2 - 5 + 6, w + 10, h + 10, 20); ctx.fillStyle = INK; ctx.fill();
-            ctx.shadowColor = 'rgba(43,46,74,.25)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
-            U.rr(ctx, -w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 20); ctx.fillStyle = INK; ctx.fill(); U.flat(ctx);
-            U.rr(ctx, -w / 2, -h / 2, w, h, 16); ctx.fillStyle = '#fff'; ctx.fill();
-            const iw = w - 8, ih = h - 8;
-            ctx.save(); U.rr(ctx, -iw / 2, -ih / 2, iw, ih, 12); ctx.clip();
-            ctx.fillStyle = U.lg(ctx, -iw / 2, -ih / 2, iw / 2, ih / 2, RANK_FILL[rank] || RANK_FILL.R); ctx.fillRect(-iw / 2, -ih / 2, iw, ih);
-            ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(-iw / 2, -ih / 2); ctx.lineTo(-iw / 2 + iw * 0.4, -ih / 2); ctx.lineTo(-iw / 2 + iw * 0.12, ih / 2); ctx.lineTo(-iw / 2, ih / 2); ctx.closePath(); ctx.fill();
-            ctx.restore();
-            const sw = star ? 40 : 0, sx = sw / 2 - tw / 2 - 24;   // SR 以上は文字の左に小さな星
-            if (star) { ctx.fillStyle = INK; U.sparkle(ctx, sx, 1, 17); ctx.fill(); U.sparkle(ctx, sx + 14, -15, 7); ctx.fill(); }
-            ctx.fillStyle = INK; U.text(ctx, text, sw / 2, 2, w - 30 - sw);
-            ctx.restore();
-        };
-
         const pop = {
             id: 'pop', f, titleW: 900, msgW: 700, leadW: 900,
             load: [['900', 'Zen Maru Gothic'], ['700', 'Zen Maru Gothic']],
-            sample: 'KINガチャ けっか発表！マヤ暦KIN診断提供 SSR',
+            sample: 'KINガチャ けっか発表！マヤ暦KIN診断提供',
             zone: { l: 140, r: 940, top: 432, bottom: 1620 }, gap: 38,
             size: { title: 160, titleMin: 44, sub: 46, lead: 52, leadLH: 72, msg: 42, msgLH: 68, msgPadX: 34, msgPadY: 34, msgLines: 5 },
             sub: { kind: 'body', w: 900, spaced: false },
@@ -141,15 +116,13 @@
             head(ctx, R, ui, pal) {
                 return { h: 190, gap: 40, paint(y) {
                     ctx.font = f('en', 40, 900); ctx.fillStyle = CORAL; U.text(ctx, 'KINガチャ けっか発表！', ui.cx, y + 22, ui.w);
-                    const by = y + 134, rank = RANK_FILL[R.rank] ? R.rank : 'R', gap = 26;
-                    ctx.font = f('en', 44, 900); const tw = Math.ceil(ctx.measureText(R.rank).width), rw = tw + 56 + (rank !== 'R' ? 40 : 0);
-                    ctx.font = f('en', 54, 900); const bw = Math.min(Math.ceil(ctx.measureText(R.badge).width) + 74 + 34, ui.w - gap - rw - 12);
-                    const x0 = ui.cx - (bw + gap + rw) / 2;
-                    U.rr(ctx, x0, by - 46 + 5, bw, 92, 46); ctx.fillStyle = SAND; ctx.fill();    // KIN バッジ: インディゴのピル＋紋章色の丸
+                    const by = y + 134;   // KIN バッジ（インディゴのピル＋紋章色の丸）だけを中央に。レア度は描かない
+                    ctx.font = f('en', 54, 900); const bw = Math.min(Math.ceil(ctx.measureText(R.badge).width) + 74 + 34, ui.w);
+                    const x0 = ui.cx - bw / 2;
+                    U.rr(ctx, x0, by - 46 + 5, bw, 92, 46); ctx.fillStyle = SAND; ctx.fill();
                     U.rr(ctx, x0, by - 46, bw, 92, 46); ctx.fillStyle = INK; ctx.fill();
                     U.circle(ctx, x0 + 42, by, 15); ctx.fillStyle = R.accent; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
                     ctx.font = f('en', 54, 900); ctx.fillStyle = '#fff'; U.text(ctx, R.badge, x0 + 74 + (bw - 74 - 28) / 2, by + 2, bw - 74 - 28);
-                    ctx.font = f('en', 44, 900); seal(ctx, x0 + bw + gap + rw / 2, by, rw, 76, rank, R.rank, tw);
                 } };
             },
             paintTitle(ctx, text, cx, cy, size, maxW, R) {

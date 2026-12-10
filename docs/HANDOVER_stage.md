@@ -137,3 +137,9 @@ node --test "tests/*.test.js"              # Stage だけ（160件）
   - 画面5点（base.css）: 月・日セレクトは `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`（420px 以下は 1.15fr 1fr 1fr・16px・矢印を右へ詰める。359px 以下は従来の 2 列）／音・スキップは入力・結果画面（`body:not([data-screen="play"])`）で `absolute`、演出中だけ `fixed`（`data-screen` は controller の `setScreen` が付ける）／`.rc-message` は左揃え／待機に入る（`holdBegin`）とスキップは `disabled`（`.ctl-skip:disabled` が透明・操作不可）。次の再生は `setScreen('play')` で元に戻る。Escape・abort は待機中も効く／420px 以下のテーマチップは 2×2（奇数なら最後は中央）。
   - テスト: `tests/stage-share-focus.test.js`（初期フォーカス・Tab の循環）／`tests/stage-polish-css.test.js`（画面5点の CSS）／`tests/stage-pop3d-play.test.js` の n)（開封前の姿勢・飛ばない・表で止まる）／`tests/stage-hold.test.js` の h8・h8b（スキップの隠れ方と復帰）。
   - レビュー後の直し: 共有画像のポップは、themes.js より先に読まれても `StageShareThemesPending` 経由で登録される（`get('pop')` が未登録でタロットに戻るときは console.warn を1回）。ポップの `zone.bottom` は 1620（最後のブロックの下端 ≤ zone.bottom+8、フッターの点の上端まで 30px 以上。`StageShareCard.draw` が `{ bottom, zoneBottom, msgLines, fits }` を返す）。タロットのチップは 420px 以下の 2×2 でも下線が文字幅（`justify-self: center`）。`holdBegin` は abort 済みなら何もしない。`tests/helpers/hold-world.js`（偽の DOM・時計・controller の世界。stage-hold と stage-hold-skip が使う）、`tests/stage-sharecard-order.test.js`（読み込み順・警告）、`tests/stage-hold-skip.test.js`（h10）を追加。
+
+## 12. タロット・ポップはレア度を出さない（2026-12-10）
+- 鑑定に優劣を付けないため、星灯りタロットとポップガチャは R / SR / SSR / UR を出さない。結果画面は `.rc-rank { display:none }`＋`.rc-top { justify-content:center }`（KIN バッジが中央）。共有画像も KIN バッジだけを中央に描く（`stage-sharecard-themes.js` の tarot、`stage-sharecard-pop.js`）。
+- 黒KIN・絶対拡張KIN などのタグ（`.rc-tags` / `paintTag`）はそのまま。タグ欄の aria-label は「特別なKINの印」。
+- 和モダン・確変はレア度を出す（変えていない）。データ契約の `result.rarity` もそのまま。
+- テスト: `tests/stage-sharecard.test.js` の a)（tarot/pop はレア度を描かない、他は描く）と n)、`tests/stage-polish-css.test.js` の p6)。

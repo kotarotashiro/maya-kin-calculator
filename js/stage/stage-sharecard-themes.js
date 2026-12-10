@@ -89,7 +89,7 @@
         return {
             id: 'tarot', f, titleW: 700, msgW: 500, leadW: 700,
             load: [['700', 'Cinzel'], ['700', 'Shippori Mincho'], ['500', 'Shippori Mincho']],
-            sample: 'MAYA KIN DIVINATION マヤ暦KIN診断提供 SSR',
+            sample: 'MAYA KIN DIVINATION マヤ暦KIN診断提供',
             zone: { l: 150, r: 930, top: 300, bottom: 1650 }, gap: 44,
             size: { title: 150, titleMin: 44, sub: 44, lead: 50, leadLH: 70, msg: 42, msgLH: 68, msgPadX: 36, msgPadY: 40, msgLines: 5 },
             sub: { kind: 'body', w: 500, spaced: true },
@@ -126,15 +126,12 @@
                     ctx.font = f('en', 30, 700); ctx.fillStyle = GOLD; U.text(ctx, U.spaced('MAYA KIN DIVINATION'), ui.cx, y + 18, ui.w);
                     ctx.strokeStyle = U.rgba(GOLD, 0.75); ctx.lineWidth = 2; U.line(ctx, ui.cx - 250, y + 78, ui.cx - 40, y + 78); U.line(ctx, ui.cx + 40, y + 78, ui.cx + 250, y + 78);
                     ctx.fillStyle = GOLD; U.diamond(ctx, ui.cx, y + 78, 9); ctx.fill();
-                    const by = y + 194;
-                    ctx.font = f('en', 42, 700); const rw = ctx.measureText(R.rank).width + 56;
-                    ctx.font = f('en', 50, 700); const bw = Math.min(ctx.measureText(R.badge).width + 80, ui.w - rw - 24);
-                    const x0 = ui.cx - (bw + 24 + rw) / 2, x1 = x0 + bw + 24;
+                    const by = y + 194;   // KIN バッジだけを中央に（タロットはレア度を描かない）
+                    ctx.font = f('en', 50, 700); const bw = Math.min(ctx.measureText(R.badge).width + 80, ui.w);
+                    const x0 = ui.cx - bw / 2;
                     U.rr(ctx, x0, by - 42, bw, 84, 42); ctx.fillStyle = U.lg(ctx, x0, by - 42, x0 + bw, by + 42, [[0, U.mix(pal.accent, NAVY, 0.35)], [1, '#2c2f6e']]); ctx.fill();
                     ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
-                    U.rr(ctx, x1, by - 42, rw, 84, 20); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); ctx.stroke();
-                    ctx.font = f('en', 50, 700); ctx.fillStyle = '#fff8e6'; U.text(ctx, R.badge, x0 + bw / 2, by + 2, bw - 40);
-                    ctx.font = f('en', 42, 700); ctx.fillStyle = GOLD; U.text(ctx, R.rank, x1 + rw / 2, by + 2, rw - 24);
+                    ctx.font = f('en', 50, 700); ctx.fillStyle = '#fff8e6'; U.text(ctx, R.badge, ui.cx, by + 2, bw - 40);
                 } };
             },
             paintTitle(ctx, text, cx, cy, size, maxW) {

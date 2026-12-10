@@ -47,3 +47,14 @@ test('p5) 鑑定文（.rc-message）は左揃え（base・ポップ）。スキ�
     assert.match(base, /\.ctl-skip:disabled \{ opacity: 0; visibility: hidden; pointer-events: none; \}/);
     assert.match(read('js/stage/stage-controller.js'), /const holdBegin = \(\) => \{[^}]*UI\.\$\('btn-skip'\)\.disabled = true;/);
 });
+
+test('p6) タロット・ポップはレア度（.rc-rank）を出さず、KIN バッジを中央に。和モダン・確変はレア度を隠さない。タグ欄の名前は「特別なKINの印」', () => {
+    ['tarot', 'pop'].forEach((id) => {
+        const css = read('css/stage/theme-' + id + '.css');
+        assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-rank \\{ display: none; \\}'), id);
+        assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-top \\{ justify-content: center; \\}'), id);
+    });
+    assert.ok(!/popRank/.test(read('css/stage/theme-pop.css')), 'ポップのシール用アニメが残っている');
+    ['wamodern', 'fever'].forEach((id) => assert.ok(!/\.rc-rank \{[^}]*display: none/.test(read('css/stage/theme-' + id + '.css')), id + ' はレア度を出す'));
+    assert.match(read('stage.html'), /id="rc-tags" class="rc-tags" aria-label="特別なKINの印"/);
+});

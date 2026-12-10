@@ -24,6 +24,8 @@ FILES.forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'ut
 const W = 1080, H = 1920;
 const maya = StageEngines.get('maya');
 const THEMES = ['tarot', 'wamodern', 'pop', 'fever'];
+const RANK_RE = /(^|[^A-Za-z])(SSR|SR|UR)([^A-Za-z]|$)/; // 他の文字と一緒に描かれたレア度も見つける
+const NO_RANK = new Set(['tarot', 'pop']); // レア度（R/SR/SSR/UR）を描かないテーマ（黒KIN などのタグは描く）
 
 // 2001年の365日で全260KINの結果を集める（どの日付から作ったかも覚える）
 const ALL = new Map();
@@ -79,7 +81,8 @@ test('a) 4テーマ x KIN 全260件で draw が動き、文字はすべて maxWi
             assertInside(f, `${themeId} KIN ${r.key}`);
             const all = joined(f);
             assert.ok(all.includes(r.badge) && all.includes(r.title), `${themeId} ${r.key}: 見出しが無い`);
-            assert.ok(all.includes(r.rarity.rank), `${themeId} ${r.key}: ランクが無い`);
+            if (NO_RANK.has(themeId)) assert.ok(!f.fills().some((x) => x.text === r.rarity.rank || RANK_RE.test(x.text)), `${themeId} ${r.key}: レア度を描いている`);
+            else assert.ok(all.includes(r.rarity.rank), `${themeId} ${r.key}: ランクが無い`);
             r.rarity.tags.forEach((t) => assert.ok(all.includes(t.label), `${themeId} ${r.key}: タグ ${t.label}`));
             assert.ok(!all.includes(String(y)) && !all.includes(m + '月' + d + '日'), `${themeId} ${r.key}: 生年月日が混ざった`);
             // details の「値」がカードに出ていないこと（ラベルは「城」のように1文字もあり、本文と偶然一致するので値で見る）
@@ -418,7 +421,7 @@ test('n) ポップ: 本体とお揃いの新デザイン（旧パステルの色
             r.rarity.rank = rank;
             const f = drawFake(r, { themeId: 'pop', brand: '山田サロン' });
             assertInside(f, `pop ${rank} KIN ${key}`);
-            assert.ok(joined(f).includes(r.rarity.rank.slice(0, 4).toUpperCase()), `pop ${rank}: ランクの文字が無い`);
+            assert.ok(!f.fills().some((x) => x.text === rank || RANK_RE.test(x.text) || x.text.includes('LONG')), `pop ${rank}: レア度を描いている`);
         }
     }
     // 下のタグ（黒KIN など）とフッターは重ならない: 最後の本文・チップ・タグの文字よりフッターが下にある

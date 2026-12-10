@@ -47,7 +47,6 @@ body[data-theme="pop"] {
     --tag-bg: linear-gradient(180deg, #ffd45e, #f4be37);
     --tag-ink: #2b2e4a;
     --rule: #f0d8b8;
-    --rank-ink: #2b2e4a;
     --error-ink: #a3123f;
     --error-bg: #ffe6ec;
     --error-border: #d92b4b;
@@ -176,51 +175,15 @@ body[data-theme="pop"] .rc-badge { /* 紋章の色は白文字が読めないこ
 }
 body[data-theme="pop"] .rc-badge::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
 
-/* ---- レア度バッジ: キラキラおもちゃシール（R / SR / SSR / UR）。白いフチ + インディゴの輪郭 + ななめのハイライト ---- */
-body[data-theme="pop"] .rc-rank {
-    position: relative; overflow: hidden; isolation: isolate; transform: rotate(-5deg);
-    padding: 5px 16px; font-size: 20px; line-height: 1.2; font-weight: 900; letter-spacing: .1em; color: #2b2e4a;
-    border: 3px solid #fff; border-radius: 14px;
-    background:
-        linear-gradient(120deg, rgba(255, 255, 255, .6) 0 26%, rgba(255, 255, 255, 0) 27%),
-        linear-gradient(135deg, #fffaf0, #f3e2c3);
-    box-shadow: 0 0 0 2px #2b2e4a, 0 5px 0 2px #2b2e4a, 0 9px 10px rgba(43, 46, 74, .22);
-}
-body[data-theme="pop"] .result-card[data-rank="SR"] .rc-rank {
-    background: linear-gradient(120deg, rgba(255, 255, 255, .65) 0 26%, rgba(255, 255, 255, 0) 27%), linear-gradient(135deg, #e9f1ff, #b4c9f2 55%, #dfe9ff);
-}
-body[data-theme="pop"] .result-card[data-rank="SSR"] .rc-rank {
-    background: linear-gradient(120deg, rgba(255, 255, 255, .6) 0 26%, rgba(255, 255, 255, 0) 27%), linear-gradient(135deg, #fff1ae, #f4be37 55%, #ffe287);
-}
-body[data-theme="pop"] .result-card[data-rank="UR"] .rc-rank {
-    background:
-        linear-gradient(120deg, rgba(255, 255, 255, .55) 0 26%, rgba(255, 255, 255, 0) 27%),
-        linear-gradient(115deg, #ffb3c4, #ffe39a 22%, #bff2cc 44%, #a8d8ff 66%, #d9bcff 88%, #ffb3c4);
-    background-size: 100% 100%, 220% 100%;
-    animation: popRankHue 6s linear infinite;
-}
-/* SR 以上: 小さな星 */
-body[data-theme="pop"] .result-card:is([data-rank="SR"], [data-rank="SSR"], [data-rank="UR"]) .rc-rank::before {
-    content: "\2726"; content: "\2726" / ""; margin-right: 6px; font-size: .8em; vertical-align: .08em;
-}
-/* シールのつや: ななめの光が時々すっと走る（SR 以上） */
-body[data-theme="pop"] .result-card:is([data-rank="SR"], [data-rank="SSR"], [data-rank="UR"]) .rc-rank::after {
-    content: ""; position: absolute; top: -30%; bottom: -30%; left: -50%; width: 34%; z-index: 1; pointer-events: none;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .85), rgba(255, 255, 255, 0));
-    transform: translateX(0) skewX(-22deg); animation: popRankShine 4.2s ease-in-out 1s infinite;
-}
-@keyframes popRankShine { 0%, 62% { transform: translateX(0) skewX(-22deg); } 90%, 100% { transform: translateX(520%) skewX(-22deg); } }
-@keyframes popRankHue { from { background-position: 0 0, 0 0; } to { background-position: 0 0, 220% 0; } }
+/* ---- レア度（R / SR / SSR / UR）は出さない。KIN バッジをカード上部の中央に置く（黒KIN などのタグは .rc-tags でそのまま） ---- */
+body[data-theme="pop"] .rc-rank { display: none; }
+body[data-theme="pop"] .rc-top { justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
-    body[data-theme="pop"] .result-card .rc-rank,
-    body[data-theme="pop"] .result-card .rc-rank::after { animation: none; }
-    body[data-theme="pop"] .result-card .rc-rank::after { display: none; }
     body[data-theme="pop"] .btn-primary, body[data-theme="pop"] .btn-ghost, body[data-theme="pop"] .chip,
     body[data-theme="pop"] .ctl-btn, body[data-theme="pop"] .btn-cta, body[data-theme="pop"] .share-btn { transition: none; }
 }
 @media (max-width: 359px) {
     body[data-theme="pop"] .result-card { padding-left: 14px; padding-right: 14px; }
-    body[data-theme="pop"] .rc-rank { font-size: 17px; padding: 4px 11px; }
     body[data-theme="pop"] .rc-badge { font-size: 14px; padding-right: 12px; }
 }
