@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1030">
+    <meta name="theme-color" content="#070a18">
     <title>マヤ暦KIN診断 | Stage Edition</title>
     <meta name="description" content="生年月日を入れて、演出のあとにあなたのKINが現れる。マヤ暦KIN診断 Stage Edition。">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
@@ -14,6 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+JP:wght@500;700;900&family=Shippori+Mincho:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="css/stage/base.css">
+    <link rel="stylesheet" href="css/stage/theme-chrono.css">
+    <link rel="stylesheet" href="css/stage/theme-chrono-play.css">
     <link rel="stylesheet" href="css/stage/theme-tarot.css">
     <link rel="stylesheet" href="css/stage/theme-wamodern.css">
     <link rel="stylesheet" href="css/stage/theme-pop.css">
@@ -22,9 +24,10 @@
     <link rel="stylesheet" href="css/stage/embed.css">
     <link rel="stylesheet" href="css/stage/share.css">
 </head>
-<body data-theme="tarot" data-screen="input" data-embed="0">
+<body data-theme="chrono" data-screen="input" data-embed="0">
     <!-- テーマごとの背景（data-theme で切り替わる） -->
     <div class="stage-bg" aria-hidden="true">
+        <div class="bg bg-chrono"></div>
         <div class="bg bg-tarot"></div>
         <div class="bg bg-wamodern"></div>
         <div class="bg bg-pop"></div>
@@ -137,12 +140,18 @@
     <script src="js/stage/stage-audio.js"></script>
     <script src="js/stage/stage-sounds.js"></script>
     <script src="js/stage/stage-effects.js"></script>
-    <!-- 星灯りタロットの3D演出（defer: 初回表示を止めない。THREE は再生時に使えるか調べる。使えなければ軽いCSS演出） -->
+    <!-- 星巡りの刻・星灯りタロットの3D演出（defer: 初回表示を止めない。THREE は再生時に使えるか調べる。使えなければ軽いCSS演出） -->
     <script src="js/vendor/three.min.js" defer></script>
+    <script src="js/stage/assets/chrono-textures.js" defer></script>
     <script src="js/stage/assets/tarot-textures.js" defer></script>
     <script src="js/stage/assets/pop-textures.js" defer></script>
     <script src="js/stage/themes/tarot-3d-face.js"></script>
     <script src="js/stage/themes/tarot-3d-hold.js"></script>
+    <!-- 星巡りの刻（主役テーマ。チップは登録順に並ぶので、タロットより先に読んで先頭にする。待機の部品は上のタロットと共通） -->
+    <script src="js/stage/themes/chrono-3d-parts.js"></script>
+    <script src="js/stage/themes/chrono-3d-face.js"></script>
+    <script src="js/stage/themes/chrono-3d.js"></script>
+    <script src="js/stage/themes/chrono.js"></script>
     <script src="js/stage/themes/tarot-3d.js"></script>
     <script src="js/stage/themes/tarot.js"></script>
     <!-- ポップガチャの3D演出（素材は上の pop-textures.js。待機の部品は星灯りタロットと共通。使えなければ軽いCSS演出） -->
@@ -153,6 +162,7 @@
     <script src="js/stage/themes/fever.js"></script>
     <script src="js/stage/stage-sharecard-themes.js"></script>
     <script src="js/stage/stage-sharecard-pop.js"></script>
+    <script src="js/stage/stage-sharecard-chrono.js"></script>
     <script src="js/stage/stage-sharecard.js"></script>
     <script src="js/stage/stage-share-ui.js"></script>
     <script src="js/stage/stage-ui.js"></script>

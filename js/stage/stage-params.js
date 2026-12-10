@@ -11,7 +11,7 @@
 
     const LIMITS = { brand: 30, ctaText: 24, url: 2048 };
     const DEFAULT_CTA_TEXT = '詳しく相談する';
-    const DEFAULT_THEME_IDS = ['tarot', 'wamodern', 'pop', 'fever'];
+    const DEFAULT_THEME_IDS = ['chrono', 'tarot', 'wamodern', 'pop', 'fever'];
 
     // C0/C1 制御文字、ゼロ幅文字、書字方向の上書き（Trojan Source 対策）、行・段落区切り、BOM
     const UNSAFE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u2028\u2029\uFEFF\uFFF9-\uFFFB]/g;

@@ -18,7 +18,7 @@ const DATA = [
 ];
 const STAGE = [
     'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js', 'js/stage/stage-audio.js', 'js/stage/stage-sounds.js',
-    'js/stage/stage-effects.js', 'js/stage/themes/tarot.js', 'js/stage/themes/wamodern.js',
+    'js/stage/stage-effects.js', 'js/stage/themes/chrono.js', 'js/stage/themes/tarot.js', 'js/stage/themes/wamodern.js',
     'js/stage/themes/pop.js', 'js/stage/themes/fever.js'
 ];
 // テーマ・音・演出の読み込みは DOM なしでできること（登録時に DOM を触らない）
@@ -134,9 +134,10 @@ test('d2) validateStageResult は壊れた結果を検出する', () => {
     assert.equal(mutate((c) => { delete c.rarity; }).ok, false);
 });
 
-test('e) 4テーマが登録され、想定時間が3〜5秒で、id が重複しない', () => {
+test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間が3〜5秒で、id が重複しない', () => {
     const themes = StageThemes.list();
-    assert.deepEqual(themes.map((t) => t.id).sort(), ['fever', 'pop', 'tarot', 'wamodern']);
+    assert.equal(themes[0].id, 'chrono', 'チップは登録順。主役テーマが先頭');
+    assert.deepEqual(themes.map((t) => t.id).sort(), ['chrono', 'fever', 'pop', 'tarot', 'wamodern']);
     assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
     for (const t of themes) {
         assert.ok(t.duration >= 3000 && t.duration <= 5000, `${t.id}: ${t.duration}`);

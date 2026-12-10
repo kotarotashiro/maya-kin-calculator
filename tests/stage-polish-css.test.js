@@ -24,11 +24,14 @@ test('p2) 420px 以下: 西暦・月・日は 1.15fr 1fr 1fr・16px・矢印を�
     assert.ok(base.indexOf('max-width: 359px') > base.indexOf('max-width: 420px'));
 });
 
-test('p3) テーマチップ: 420px 以下は 2 列のグリッド（3つ＋1つにならない）。奇数の最後は中央に1つ', () => {
-    const m = media(base, 'max-width: 420px');
-    assert.match(m, /\.chips \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
-    assert.match(read('css/stage/theme-tarot.css'), /max-width: 420px\) \{ body\[data-theme="tarot"\] \.chip \{ justify-self: center; \}/, 'タロットの下線は文字幅');
-    assert.match(m, /\.chip:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1; justify-self: center;/);
+test('p3) テーマチップ: 6 列のグリッドで1つが2列ぶん（PCもスマホも）。5つなら上3つ＋下2つを中央に、4つなら 2×2（1つだけ孤立しない）', () => {
+    const m = base;
+    assert.match(m, /\.chips \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
+    assert.match(m, /\.chip \{\n\s+grid-column: span 2;/);
+    assert.match(m, /\.chip:nth-child\(4\):nth-last-child\(2\) \{ grid-column: 2 \/ span 2; \}/, '5つのとき4番目は2〜3列');
+    assert.match(m, /\.chip:nth-child\(5\):nth-last-child\(1\) \{ grid-column: 4 \/ span 2; \}/, '5つのとき5番目は4〜5列');
+    assert.match(m, /\.chip:first-child:nth-last-child\(4\) ~ \.chip \{ grid-column: span 3; \}/, '4つなら 2×2');
+    assert.match(read('css/stage/theme-tarot.css'), /body\[data-theme="tarot"\] \.chip \{ justify-self: center; \}/, 'タロットの下線は文字幅');
 });
 
 test('p4) 音・スキップのボタン: 演出中だけ fixed。入力・結果画面は absolute（スクロールした結果カードに重ならない）', () => {
@@ -48,8 +51,8 @@ test('p5) 鑑定文（.rc-message）は左揃え（base・ポップ）。スキ�
     assert.match(read('js/stage/stage-controller.js'), /const holdBegin = \(\) => \{[^}]*UI\.\$\('btn-skip'\)\.disabled = true;/);
 });
 
-test('p6) タロット・ポップはレア度（.rc-rank）を出さず、KIN バッジを中央に。和モダン・確変はレア度を隠さない。タグ欄の名前は「特別なKINの印」', () => {
-    ['tarot', 'pop'].forEach((id) => {
+test('p6) 星巡り・タロット・ポップはレア度（.rc-rank）を出さず、KIN バッジを中央に。和モダン・確変はレア度を隠さない。タグ欄の名前は「特別なKINの印」', () => {
+    ['chrono', 'tarot', 'pop'].forEach((id) => {
         const css = read('css/stage/theme-' + id + '.css');
         assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-rank \\{ display: none; \\}'), id);
         assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-top \\{ justify-content: center; \\}'), id);

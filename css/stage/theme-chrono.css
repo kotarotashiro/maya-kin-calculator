@@ -1,0 +1,220 @@
+/* テーマ: 星巡りの刻（天文台・アンティーク天球儀の観測記録。漆黒ネイビー x くすんだ真鍮 x 白銀）
+   入力画面・結果画面・シェアモーダルだけ。3D 演出の見た目は theme-chrono-play.css。
+   規則は必ず body[data-theme="chrono"] か .bg-chrono に閉じる。タロットの「明るい黄金の占いサロン」と違い、
+   こちらは「くすんだ真鍮の計器」: 箱形の入力欄・真鍮板のボタン・目盛りと十字星の飾り。 */
+body[data-theme="chrono"] {
+    --scheme: dark;
+    --chrono-brass: #d6b26b;      /* アンティーク真鍮（枠・アクセント） */
+    --chrono-brass-hi: #f2dfa8;   /* シャンパンゴールド（見出し） */
+    --chrono-silver: #edf1fa;     /* 白銀（本文） */
+    --chrono-navy: #070a18;
+    --bg-fallback: #070a18;
+    --ink: #edf1fa;
+    --muted: rgba(237, 241, 250, .76);
+    --accent-ui: #d6b26b;
+    --focus: #f6e8bd;
+    --font-display: "Cinzel", "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-body: "Shippori Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+    --font-en: "Cinzel", "Shippori Mincho", serif;
+    --title-ink: #f2dfa8;
+    --title-shadow: 0 0 26px rgba(214, 178, 107, .3);
+    --ctl-bg: rgba(9, 14, 34, .72);
+    --ctl-border: rgba(214, 178, 107, .55);
+    --ctl-ink: #f2dfa8;
+    --panel-bg: rgba(9, 14, 34, .78);
+    --panel-border: rgba(214, 178, 107, .55);
+    --panel-radius: 3px;
+    --panel-shadow: 0 16px 48px rgba(2, 3, 14, .62), inset 0 0 44px rgba(214, 178, 107, .035);
+    --field-radius: 2px;
+    --field-bg: rgba(4, 7, 20, .62);
+    --field-border: rgba(214, 178, 107, .5);
+    --btn-bg: linear-gradient(180deg, #e4c887 0%, #cba75a 52%, #aa8444 100%);
+    --btn-ink: #15110a;
+    --btn-radius: 2px;
+    --btn-shadow: inset 0 1px 0 rgba(255, 244, 210, .5), 0 8px 20px rgba(0, 0, 0, .42);
+    --ghost-border: rgba(214, 178, 107, .6);
+    --chip-bg: rgba(9, 14, 34, .62);
+    --chip-border: rgba(214, 178, 107, .38);
+    --chip-on-bg: rgba(214, 178, 107, .2);
+    --chip-on-ink: #f6e8bd;
+    --card-bg: rgba(9, 14, 34, .78);
+    --card-border: rgba(214, 178, 107, .55);
+    --card-radius: 3px;
+    --card-shadow: 0 18px 52px rgba(2, 3, 14, .66), inset 0 0 44px rgba(214, 178, 107, .035);
+    --quote-bg: rgba(237, 241, 250, .05);
+    --quote-ink: #edf1fa;
+    --kw-bg: rgba(214, 178, 107, .08);
+    --kw-border: rgba(214, 178, 107, .42);
+    --tag-bg: rgba(214, 178, 107, .17);
+    --tag-ink: #f6e8bd;
+    --rule: rgba(214, 178, 107, .28);
+    --error-ink: #ffd9d9;
+    --error-bg: rgba(255, 90, 90, .13);
+    --error-border: rgba(255, 140, 140, .55);
+}
+
+/* ---- 背景: 深宇宙の写真（chrono-textures.js が --chrono-bg-cosmos に入れる）。変数が無いときは濃紺のグラデーション ---- */
+.bg-chrono {
+    background-color: #070a18;
+    background-image:
+        radial-gradient(ellipse 75% 50% at 50% 40%, rgba(7, 10, 24, .5) 0%, rgba(7, 10, 24, 0) 100%),
+        var(--chrono-bg-cosmos,
+            radial-gradient(ellipse 110% 60% at 50% 0%, #19224f 0%, rgba(25, 34, 79, 0) 70%),
+            radial-gradient(ellipse 80% 40% at 15% 100%, rgba(74, 62, 120, .3), transparent 70%),
+            linear-gradient(180deg, #0c1230 0%, #070a18 60%, #04060f 100%));
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+/* スマホ縦: 写真は横長で、真ん中は真っ暗。左寄りに切り出して、天の川が縁に少し見えるようにする（引き伸ばさず、トリミングだけ） */
+@media (max-aspect-ratio: 1/1) { .bg-chrono { background-position: center, 12% 50%; } }
+/* 天球儀の軌道: タイトルの裏に3本の細い輪。ごく淡く */
+.bg-chrono::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle at 50% 168px,
+        transparent 0 116px, rgba(214, 178, 107, .12) 116px 117.2px,
+        transparent 117.2px 158px, rgba(214, 178, 107, .09) 158px 159.2px,
+        transparent 159.2px 210px, rgba(214, 178, 107, .06) 210px 211.2px, transparent 211.2px);
+    transition: opacity .4s ease;
+}
+/* 演出中は 3D のリングと中心がずれて見えるので、輪の飾りは消す */
+body[data-theme="chrono"][data-screen="play"] .bg-chrono::before { opacity: 0; }
+
+/* ---- 入力画面の見出し: 英字の両脇に細い罫線 ---- */
+body[data-theme="chrono"] .hero-eyebrow { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; opacity: 1; }
+body[data-theme="chrono"] .hero-eyebrow::before,
+body[data-theme="chrono"] .hero-eyebrow::after { content: ""; flex: none; width: 32px; height: 1px; background: linear-gradient(90deg, transparent, #d6b26b); }
+body[data-theme="chrono"] .hero-eyebrow::after { transform: scaleX(-1); }
+body[data-theme="chrono"] .hero-title { font-family: var(--font-body); font-weight: 700; letter-spacing: .12em; }
+
+/* ---- パネル（入力フォーム・結果カード・シェアのパネル）: 真鍮の極細二重線 + 四隅の十字星 ---- */
+body[data-theme="chrono"] #kin-form,
+body[data-theme="chrono"] .share-panel { position: relative; }
+body[data-theme="chrono"] #kin-form::before,
+body[data-theme="chrono"] .result-card::before,
+body[data-theme="chrono"] .share-panel::before {
+    content: ""; position: absolute; inset: 5px; border-radius: 1px; pointer-events: none;
+    border: 1px solid rgba(214, 178, 107, .24);
+}
+body[data-theme="chrono"] #kin-form::after,
+body[data-theme="chrono"] .result-card::after,
+body[data-theme="chrono"] .share-panel::after {
+    --c: rgba(242, 223, 168, .9);
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+        linear-gradient(var(--c), var(--c)) 1px 5px / 9px 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) 5px 1px / 1px 9px no-repeat,
+        linear-gradient(var(--c), var(--c)) right 1px top 5px / 9px 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) right 5px top 1px / 1px 9px no-repeat,
+        linear-gradient(var(--c), var(--c)) left 1px bottom 5px / 9px 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) left 5px bottom 1px / 1px 9px no-repeat,
+        linear-gradient(var(--c), var(--c)) right 1px bottom 5px / 9px 1px no-repeat,
+        linear-gradient(var(--c), var(--c)) right 5px bottom 1px / 1px 9px no-repeat;
+}
+
+/* ---- 結果カード: KIN の札・紋章名・区切り線・観測記録風の鑑定文 ---- */
+body[data-theme="chrono"] .rc-rank { display: none; } /* SR などのソシャゲ表記は出さない */
+body[data-theme="chrono"] .rc-top { justify-content: center; }
+body[data-theme="chrono"] .rc-badge {
+    display: inline-flex; align-items: center; gap: 10px; padding: 7px 20px 7px 16px; border-radius: 2px;
+    background: rgba(214, 178, 107, .1); color: #f2dfa8; border: 1px solid rgba(214, 178, 107, .75);
+    box-shadow: inset 0 0 0 3px rgba(9, 14, 34, .9), inset 0 0 0 4px rgba(214, 178, 107, .25);
+    font-family: var(--font-en); letter-spacing: .24em; text-indent: .1em;
+}
+body[data-theme="chrono"] .rc-badge::before { /* 紋章の色の小さなひし形（白KINでも見えるよう細い白銀の縁つき） */
+    content: ""; flex: none; width: 8px; height: 8px; transform: rotate(45deg);
+    background: var(--accent); box-shadow: 0 0 0 1px rgba(237, 241, 250, .7);
+}
+body[data-theme="chrono"] .rc-title { color: #f2dfa8; font-family: var(--font-body); letter-spacing: .1em; text-shadow: 0 0 24px rgba(214, 178, 107, .32); }
+body[data-theme="chrono"] .rc-subtitle { font-family: var(--font-body); }
+body[data-theme="chrono"] .rc-subtitle::after { /* 細い罫線の真ん中に小さな星 */
+    content: ""; display: block; width: 150px; height: 8px; margin: 14px auto 0;
+    background:
+        radial-gradient(circle at center, #f2dfa8 0 2.5px, transparent 3px) center / 8px 8px no-repeat,
+        linear-gradient(90deg, transparent, rgba(214, 178, 107, .7)) left center / calc(50% - 10px) 1px no-repeat,
+        linear-gradient(270deg, transparent, rgba(214, 178, 107, .7)) right center / calc(50% - 10px) 1px no-repeat;
+}
+body[data-theme="chrono"] .rc-lead { font-family: var(--font-body); }
+body[data-theme="chrono"] .rc-message { /* 観測記録: 上辺に目盛り・左に真鍮の線。左揃え */
+    position: relative; text-align: left; border-radius: 2px; padding-top: 22px;
+    border-left: 2px solid rgba(214, 178, 107, .6);
+    background-image: repeating-linear-gradient(90deg, rgba(214, 178, 107, .5) 0 1px, transparent 1px 8px);
+    background-size: 100% 5px; background-repeat: no-repeat; background-position: 0 0;
+    background-color: var(--quote-bg);
+}
+body[data-theme="chrono"] .rc-keyword,
+body[data-theme="chrono"] .rc-tag { border-radius: 2px; }
+body[data-theme="chrono"] .rc-tag { border: 1px solid rgba(214, 178, 107, .6); letter-spacing: .06em; } /* 黒KIN・絶対拡張KIN などの印: 控えめな真鍮のバッジ */
+
+/* ---- 生年月日・セレクト: 箱形・極細の真鍮線・英数は Cinzel。フォーカスで線が明るくなり、太い輪が出る ---- */
+body[data-theme="chrono"] .field input[type="text"],
+body[data-theme="chrono"] .field select {
+    font-family: var(--font-display); letter-spacing: .06em; border-radius: 2px;
+    box-shadow: inset 0 0 0 3px rgba(9, 14, 34, .8);
+    transition: border-color .25s ease, background-color .25s ease;
+}
+body[data-theme="chrono"] .field input[type="text"]:focus-visible,
+body[data-theme="chrono"] .field select:focus-visible { border-color: #f2dfa8; background-color: rgba(214, 178, 107, .09); }
+body[data-theme="chrono"] .field input::placeholder { opacity: .5; }
+body[data-theme="chrono"] .field-label,
+body[data-theme="chrono"] .birth legend { font-family: var(--font-body); }
+
+/* ---- ボタン: くすんだ真鍮の板（プライマリ）・真鍮の細枠（ゴースト）。ホバーで光沢がすっと通る ---- */
+body[data-theme="chrono"] .btn-primary,
+body[data-theme="chrono"] .btn-ghost,
+body[data-theme="chrono"] .btn-cta,
+body[data-theme="chrono"] .share-btn {
+    position: relative; overflow: hidden; border-radius: 2px; font-family: var(--font-body); font-weight: 700;
+    letter-spacing: .22em; text-indent: .22em; text-shadow: none;
+    transition: border-color .3s ease, filter .3s ease, color .3s ease;
+}
+body[data-theme="chrono"] .btn-primary,
+body[data-theme="chrono"] .btn-cta,
+body[data-theme="chrono"] .share-btn-primary { border: 1px solid #f2dfa8; background: var(--btn-bg); color: var(--btn-ink); box-shadow: var(--btn-shadow); }
+body[data-theme="chrono"] .btn-ghost,
+body[data-theme="chrono"] .share-btn-ghost { background: rgba(9, 14, 34, .55); border: 1px solid rgba(214, 178, 107, .6); color: #f2dfa8; }
+body[data-theme="chrono"] .btn-primary::before,
+body[data-theme="chrono"] .btn-ghost::before,
+body[data-theme="chrono"] .btn-cta::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 210, .3) 50%, transparent 62%);
+    transition: transform .75s cubic-bezier(.2, .7, .2, 1);
+}
+body[data-theme="chrono"] .btn-primary:not(:disabled):hover::before,
+body[data-theme="chrono"] .btn-ghost:not(:disabled):hover::before,
+body[data-theme="chrono"] .btn-cta:hover::before,
+body[data-theme="chrono"] .btn-primary:not(:disabled):focus-visible::before,
+body[data-theme="chrono"] .btn-ghost:not(:disabled):focus-visible::before,
+body[data-theme="chrono"] .btn-cta:focus-visible::before { transform: translateX(130%); }
+body[data-theme="chrono"] .btn-primary:not(:disabled):hover,
+body[data-theme="chrono"] .btn-cta:hover { filter: brightness(1.08); }
+body[data-theme="chrono"] .btn-ghost:not(:disabled):hover,
+body[data-theme="chrono"] .btn-ghost:not(:disabled):focus-visible { border-color: #f2dfa8; color: #fff3cf; }
+body[data-theme="chrono"] .btn-primary:disabled { cursor: not-allowed; filter: saturate(.45) brightness(.62); }
+body[data-theme="chrono"] .btn-cta::after { font-family: var(--font-en); }
+body[data-has-cta="1"][data-theme="chrono"] #btn-again { background: rgba(9, 14, 34, .55); color: #f2dfa8; border: 1px solid rgba(214, 178, 107, .6); box-shadow: none; }
+body[data-theme="chrono"] .cta-host { font-family: var(--font-body); }
+
+/* ---- テーマ切替: 角の小さい札。選択中は真鍮の線が濃く、地がほんのり明るい（5つあるので 3つ＋2つ。並びは base.css） ---- */
+body[data-theme="chrono"] .chips { gap: 8px; }
+body[data-theme="chrono"] .chip {
+    border-radius: 2px; font-family: var(--font-body); font-weight: 500; letter-spacing: .12em;
+    color: rgba(237, 241, 250, .88);
+    transition: color .25s ease, border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+body[data-theme="chrono"] .chip:hover { color: #f2dfa8; border-color: rgba(214, 178, 107, .7); }
+body[data-theme="chrono"] .chip[aria-pressed="true"] {
+    background: var(--chip-on-bg); color: #f6e8bd; border-color: #d6b26b; font-weight: 700;
+    box-shadow: inset 0 0 0 2px rgba(9, 14, 34, .85), inset 0 0 0 3px rgba(214, 178, 107, .3);
+}
+
+/* ---- シェアのパネル: 見出しは Cinzel + 明朝。画像の枠は真鍮の細線 ---- */
+body[data-theme="chrono"] .share-title { font-family: var(--font-body); color: #f2dfa8; letter-spacing: .2em; }
+body[data-theme="chrono"] .share-img { border-radius: 2px; box-shadow: 0 0 0 1px rgba(214, 178, 107, .5), 0 8px 28px rgba(0, 0, 0, .55); }
+body[data-theme="chrono"] .share-hint { color: rgba(237, 241, 250, .72); }
+
+@media (max-width: 374px) {
+    body[data-theme="chrono"] .hero-eyebrow::before,
+    body[data-theme="chrono"] .hero-eyebrow::after { width: 20px; }
+    body[data-theme="chrono"] .chip { letter-spacing: .06em; }
+}

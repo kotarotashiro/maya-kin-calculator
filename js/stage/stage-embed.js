@@ -54,7 +54,8 @@
         const brand = P.sanitizeText(brandRaw, P.LIMITS.brand);
         if (Array.from(brandRaw.trim()).length > P.LIMITS.brand) errors.brand = '屋号は' + P.LIMITS.brand + '文字までです（超えた分は切ります）。';
 
-        const theme = P.themeId(typeof f.theme === 'string' ? f.theme : '', themeIds) || 'tarot';
+        // 指定が無い・不正なときは主役テーマ（一覧の先頭。星巡りの刻）
+        const theme = P.themeId(typeof f.theme === 'string' ? f.theme : '', themeIds) || (Array.isArray(themeIds) && themeIds.length ? themeIds[0] : P.DEFAULT_THEME_IDS[0]);
         const lockTheme = f.lockTheme === true || P.flag(String(f.lockTheme || ''));
 
         const urlRaw = typeof f.ctaUrl === 'string' ? f.ctaUrl.trim() : '';

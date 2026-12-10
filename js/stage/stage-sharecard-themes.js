@@ -1,7 +1,7 @@
 /**
- * Stage Edition: シェアカード画像のテーマ4種（Canvas の図形と文字だけで描く。外部画像なし）
+ * Stage Edition: シェアカード画像のテーマ5種（Canvas の図形と文字だけで描く。外部画像なし）
  * 読み込み時に DOM を触らない。公開: StageShareThemes = { get(id), ids(), register(id, theme), util }
- * ポップだけは stage-sharecard-pop.js（このファイルのあとに読み込む）
+ * 星巡りの刻は stage-sharecard-chrono.js、ポップは stage-sharecard-pop.js（どちらもこのファイルのあとに読み込む）
  *
  * テーマの形:
  *   { id, f(kind,size,weight), load:[[weight,family]], sample, zone:{l,r,top,bottom}, gap, size{}, sub{}, kw{}, tag{},
@@ -329,7 +329,7 @@
     })();
 
     const themes = { tarot, wamodern, fever };
-    const IDS = ['tarot', 'wamodern', 'pop', 'fever'];
+    const IDS = ['chrono', 'tarot', 'wamodern', 'pop', 'fever'];
 
     const warned = {};
     root.StageShareThemes = {

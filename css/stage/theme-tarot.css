@@ -138,7 +138,7 @@ body[data-theme="tarot"] .chip {
     transition: color .25s ease, border-color .25s ease, box-shadow .25s ease;
 }
 body[data-theme="tarot"] .chip:hover { color: #f6e3a8; }
-@media (max-width: 420px) { body[data-theme="tarot"] .chip { justify-self: center; } } /* 2×2 のとき、下線がセルいっぱいに伸びず文字幅に収まる */
+body[data-theme="tarot"] .chip { justify-self: center; } /* グリッドのとき、下線がセルいっぱいに伸びず文字幅に収まる */
 body[data-theme="tarot"] .chip[aria-pressed="true"] {
     background: transparent; color: #f6e3a8; border-bottom-color: #e8c872; box-shadow: 0 8px 12px -10px rgba(246, 227, 168, .8);
 }

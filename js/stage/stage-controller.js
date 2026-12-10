@@ -10,7 +10,7 @@
     const UI = root.StageUI;
     const E = root.StageEffects;
     const THEME_KEY = 'stage.theme';
-    const DEFAULT_THEME = 'tarot';
+    const DEFAULT_THEME = 'chrono';
     const DEFAULT_ENGINE = 'maya';
     const REDUCED_MS = 900;
     const HOLD_SLACK = 1200;     // 待機するテーマの打ち切りの余裕（ms）
@@ -65,6 +65,20 @@
         return ids[(ids.indexOf(state.themeId) + 1) % ids.length];
     }
 
+    /** 演出に渡す生年月日（数値だけ）。全角数字（IME の「１９９０」）も半角にそろえる。形が崩れていれば渡さない（演出側は無くても動く） */
+    function toInt(v) {
+        let s = String(v == null ? '' : v);
+        try { s = s.normalize('NFKC'); } catch (e) { /* 古い環境はそのまま */ }
+        s = s.trim();
+        return /^\d{1,4}$/.test(s) ? Number(s) : NaN;
+    }
+    function inputForTheme() {
+        const i = state.input;
+        if (!i || typeof i !== 'object') return undefined;
+        const year = toInt(i.year), month = toInt(i.month), day = toInt(i.day);
+        return [year, month, day].every(Number.isFinite) ? { year, month, day } : undefined;
+    }
+
     /**
      * 演出を再生（結果表示の直前まで）。スキップ・時間超過・低モーションを一括管理。
      * 待機（任意）: theme.holdsForTap のテーマには ctx.holdBegin を渡す（低モーション設定のときは渡さない）。
@@ -110,6 +124,8 @@
                 await Promise.race([E.sleep(REDUCED_MS, signal), aborted]);
             } else {
                 const ctx = { stageEl, result, audio, effects: E, fx, canvas: UI.$('fx-canvas'), signal, reduced: false };
+                const inp = inputForTheme();
+                if (inp) ctx.input = inp; // 任意。星巡りの刻の年号カウンターが「今日 → 生年月日」に使う
                 if (theme.holdsForTap) ctx.holdBegin = holdBegin;
                 await Promise.race([theme.play(ctx), aborted]);
             }

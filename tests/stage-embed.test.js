@@ -64,7 +64,9 @@ test('p3) parse: テーマ・フラグ・屋号・CTA を安全に読む', () =>
     assert.deepEqual(P.parse(''), { theme: null, lockTheme: false, embed: false, brand: '', cta: null });
     assert.deepEqual(P.parse(undefined), P.parse(''));
     // 未登録テーマ・変な値は無視
-    ['TAROT ', 'Pop'].forEach((t) => assert.ok(P.parse(q({ theme: t })).theme, t));
+    ['TAROT ', 'Pop', 'Chrono'].forEach((t) => assert.ok(P.parse(q({ theme: t })).theme, t));
+    assert.deepEqual(P.DEFAULT_THEME_IDS, ['chrono', 'tarot', 'wamodern', 'pop', 'fever'], '主役テーマ（星巡りの刻）が先頭');
+    assert.equal(P.parse(q({ theme: 'chrono' })).theme, 'chrono');
     ['unknown', '../tarot', 'tarot<script>', '', 'constructor', '__proto__'].forEach((t) => assert.equal(P.parse(q({ theme: t })).theme, null, t));
     assert.equal(P.parse(q({ theme: 'sanmei' }), { themeIds: ['sanmei'] }).theme, 'sanmei');
     // フラグは 1 / true だけ
@@ -94,11 +96,12 @@ test('e1) normalizeConfig: 入力の誤りを日本語で知らせ、危ない�
     assert.match(bad.errors.brand, /30文字/);
     assert.match(bad.errors.ctaText, /24文字/);
     assert.match(bad.errors.ctaUrl, /https:\/\//);
-    assert.equal(bad.config.theme, 'tarot');
+    assert.equal(bad.config.theme, 'chrono', '不正なテーマは主役テーマ（先頭）に戻る');
+    assert.equal(E.normalizeConfig({ theme: 'evil' }, ['tarot', 'pop']).config.theme, 'tarot', '一覧を渡したときは、その先頭');
     assert.equal(bad.config.ctaUrl, '');
     assert.equal(bad.config.ctaText, '', 'URL が無ければ文言も出さない');
     assert.match(E.normalizeConfig({ ctaText: '予約' }).errors.ctaUrl, /URL/);
-    assert.deepEqual(E.normalizeConfig(null).config, { brand: '', theme: 'tarot', lockTheme: false, ctaText: '', ctaUrl: '' });
+    assert.deepEqual(E.normalizeConfig(null).config, { brand: '', theme: 'chrono', lockTheme: false, ctaText: '', ctaUrl: '' });
 });
 
 test('e2) resolveBase: 設置先は http(s)。file: は警告つき。他は拒否', () => {
@@ -131,7 +134,7 @@ test('e3) buildStageUrl: 往復で同じ設定に戻り、embed の有無を切�
     assert.equal(/cta/i.test(noCta), false, noCta);
     assert.equal(E.buildStageUrl('javascript:alert(1)', {}), '');
     // 最小構成
-    assert.equal(E.buildStageUrl(BASE, {}), BASE + '?theme=tarot');
+    assert.equal(E.buildStageUrl(BASE, {}), BASE + '?theme=chrono');
 });
 
 test('e4) buildIframeCode: 属性は必ずエスケープされ、スクリプトは配信元と送り主を確かめる', () => {
@@ -242,7 +245,7 @@ function runEmbedUI(search, opts) {
     });
     ctx.parent = parent || ctx;
     ['js/stage/stage-params.js', 'js/stage/stage-embed-ui.js'].forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
-    const cfg = ctx.StageEmbedUI.init(['tarot', 'wamodern', 'pop', 'fever']);
+    const cfg = ctx.StageEmbedUI.init(['chrono', 'tarot', 'wamodern', 'pop', 'fever']);
     return { els, ctx, cfg, posted };
 }
 

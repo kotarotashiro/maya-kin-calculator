@@ -5,7 +5,7 @@ STATUS: STAGE3_DONE
 最終更新: 2026-12-10 / ブランチ: `claude/stage-edition`（全3段階ローカル commit 済み・push は未実施）
 
 ## 1. 今の状態（全3段階完了・朝確認OK）
-- **1段階目**: `stage.html` で 生年月日 → 3〜5秒の演出（4テーマ）→ 結果カード。音は Web Audio で合成。
+- **1段階目**: `stage.html` で 生年月日 → 3〜5秒の演出（4テーマ。2026-12-10 に5テーマ目「星巡りの刻」を初期表示で追加＝第13節）→ 結果カード。音は Web Audio で合成。
 - **2段階目**: URLパラメータ制御、`embed-builder.html`（HP・公式LINE埋め込みコード自動生成）、テーマ別SNS結果カード画像（1080×1920 PNG）、スマホレスポンシブ。
 - **3段階目（最終仕上げ）**:
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
@@ -143,3 +143,12 @@ node --test "tests/*.test.js"              # Stage だけ（160件）
 - 黒KIN・絶対拡張KIN などのタグ（`.rc-tags` / `paintTag`）はそのまま。タグ欄の aria-label は「特別なKINの印」。
 - 和モダン・確変はレア度を出す（変えていない）。データ契約の `result.rarity` もそのまま。
 - テスト: `tests/stage-sharecard.test.js` の a)（tarot/pop はレア度を描かない、他は描く）と n)、`tests/stage-polish-css.test.js` の p6)。
+
+## 13. 星巡りの刻（chrono）＝5つ目で初期表示の主役テーマ（2026-12-10）
+- 仕様の原本: `C:\Users\田代\.gemini\antigravity\brain\2b1613cf-dfd7-49a0-83a2-c3c5f2bcce83\CLAUDE_HANDOFF_chrono_threejs.md`。id `chrono`・表示名「星巡りの刻」・短縮「星巡り」・themeColor #070a18・4500ms・`holdsForTap: true`。レア度は最初から出さない（第12節と同じ）。
+- 初期テーマ: `stage-controller.js` の `DEFAULT_THEME = 'chrono'`、`stage-params.js` の `DEFAULT_THEME_IDS` 先頭、`stage-sharecard-themes.js` の IDS 先頭、`stage.html` の `body[data-theme="chrono"]`・meta・`.bg-chrono`。テーマのチップは登録順なので、`chrono.js` を `tarot.js` より先に読む。保存済みのテーマ（localStorage）や URL の theme があればそちらが優先。`stage-embed.js` の不正なテーマの戻り先は一覧の先頭。
+- 構成: `js/stage/themes/chrono.js`（登録・年号カウンター・字幕・音・CSS 版）／`chrono-3d.js`（場面・タイムライン・待機・後始末）／`chrono-3d-parts.js`（真鍮リング3本・光の粒・メダリオン・星空・環境マップ）／`chrono-3d-face.js`（メダリオン表面の文字。**stage.html に無いと isSupported が false になり、いつも CSS 版になる**）／`js/stage/assets/chrono-textures.js`（`scripts/build-chrono-textures.py` で自動生成。メダリオン 512px は真鍮の円の外縁で切り抜き、背景 1280x720。CSS 変数 `--chrono-bg-cosmos`）。画面の CSS は `theme-chrono.css`、演出の CSS は `theme-chrono-play.css`。共有画像は `stage-sharecard-chrono.js`（外部画像なし。`StageShareThemesPending` で登録）。
+- 流れ: 0–1.8s 3本のリングが別々の角度で逆回転しながら加速、年号カウンター（`.ch3d-clock`）が今日→生年月日へ巻き戻る（controller が `ctx.input = {year, month, day}` を渡す。無いときは年だけ巻き戻して KIN 番号）→ 1.8–3.0s 減速して正面へ揃う → 3.0s 重なり、メダリオンが初めて見える（それまで `visible = false`。CSS 版も 3.0s の合図まで出さない）→ 3.6–4.5s 光沢、年号が消える → 待機「タップして鑑定結果を見る」（`StageTarotHold`、`ch-hold-btn`）。音は既存＋`rewind`・`unison`（stage-sounds.js に追加）。`ctx.now` で今日を差し替えられる（テスト用）。
+- チップ: base.css で6列グリッド・1つ2列。5つなら上3つ＋下2つ、4つなら2×2。
+- テスト: `tests/stage-chrono3d.test.js`・`stage-chrono-flow.test.js`・`stage-chrono-face.test.js`・`stage-chrono-ui.test.js`、`tests/helpers/chrono-world.js`、`stage-hold.test.js` の h13。
+- 未確認: 実機（GPU の WebGL）での重さと光の見え方。確認は Chrome headless のソフトウェア描画だけ。

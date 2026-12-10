@@ -82,6 +82,22 @@
         a.tone({ freq: 2093, type: 'square', dur: 0.4, gain: 0.03, at: 0.45 });
     });
 
+    // ---- chrono: 時計の巻き戻し・星が重なる和音（どちらも静かに） ----
+    def('rewind', (a) => { // 時計の針が巻き戻る、細かい刻み（だんだん速く・高く）と、ゆっくり下がるやわらかい音
+        let at = 0, gap = 0.2, f = 1500;
+        for (let i = 0; i < 18 && at < 1.7; i++) {
+            a.tone({ freq: f, type: 'triangle', dur: 0.05, gain: 0.03, at, attack: 0.002 });
+            at += gap; gap = Math.max(0.045, gap * 0.82); f *= 1.04;
+        }
+        a.tone({ freq: 520, freqEnd: 260, dur: 1.7, gain: 0.03, attack: 0.3 });
+    });
+    def('unison', (a) => { // 星が重なる瞬間の澄んだ和音（C・E・G・高いC を同時に。長く静かに消える）
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            a.tone({ freq: f, dur: 2.2, gain: 0.085 - i * 0.012, attack: 0.012 });
+            a.tone({ freq: f * 2, dur: 1.1, gain: 0.018, attack: 0.008 });
+        });
+    });
+
     // ---- fever: カウントダウン・昇格 ----
     def('beep', (a, o) => {
         a.tone({ freq: o.freq || 880, type: 'square', dur: 0.16, gain: 0.12, attack: 0.002 });

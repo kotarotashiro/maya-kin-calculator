@@ -16,16 +16,16 @@ const FILES = [
     'data/kin-table-1970-1989.js', 'data/kin-table-1990-2009.js', 'data/kin-table-2010-2029.js',
     'data/kin-table-2030-2065.js', 'data/kin-quotes-260.js', 'data/kin-descriptions.js', 'js/maya-calculator.js',
     'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js',
-    'js/stage/stage-sharecard-themes.js', 'js/stage/stage-sharecard-pop.js', 'js/stage/stage-sharecard.js', 'js/stage/stage-share-ui.js'
+    'js/stage/stage-sharecard-themes.js', 'js/stage/stage-sharecard-pop.js', 'js/stage/stage-sharecard-chrono.js', 'js/stage/stage-sharecard.js', 'js/stage/stage-share-ui.js'
 ];
 // 読み込み時に DOM を触らないこと（document が無い Node で読み込める）
 FILES.forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
 
 const W = 1080, H = 1920;
 const maya = StageEngines.get('maya');
-const THEMES = ['tarot', 'wamodern', 'pop', 'fever'];
+const THEMES = ['chrono', 'tarot', 'wamodern', 'pop', 'fever'];
 const RANK_RE = /(^|[^A-Za-z])(SSR|SR|UR)([^A-Za-z]|$)/; // 他の文字と一緒に描かれたレア度も見つける
-const NO_RANK = new Set(['tarot', 'pop']); // レア度（R/SR/SSR/UR）を描かないテーマ（黒KIN などのタグは描く）
+const NO_RANK = new Set(['chrono', 'tarot', 'pop']); // レア度（R/SR/SSR/UR）を描かないテーマ（黒KIN などのタグは描く）
 
 // 2001年の365日で全260KINの結果を集める（どの日付から作ったかも覚える）
 const ALL = new Map();
@@ -69,7 +69,7 @@ function assertInside(f, label) {
 }
 const joined = (f) => f.fills().map((t) => t.text).join('\n');
 
-test('a) 4テーマ x KIN 全260件で draw が動き、文字はすべて maxWidth 付きで画面内、生年月日は載らない', () => {
+test('a) 5テーマ x KIN 全260件で draw が動き、文字はすべて maxWidth 付きで画面内、生年月日は載らない', () => {
     assert.equal(ALL.size, 260);
     assert.equal(kin114.rarity.rank, 'SSR');
     assert.deepEqual(StageShareThemes.ids(), THEMES);
@@ -169,7 +169,7 @@ test('f) 未知の themeId・不正な値は tarot にフォールバックし�
     assert.notDeepEqual(drawFake(kin114, { themeId: 'pop' }).calls, drawFake(kin114, { themeId: 'fever' }).calls);
 });
 
-test('g) 4テーマは「別物」: 使うフォント・飾りの呼び出しが互いに違う', () => {
+test('g) 5テーマは「別物」: 使うフォント・飾りの呼び出しが互いに違う', () => {
     const fonts = {}, shapes = {};
     THEMES.forEach((id) => {
         const f = drawFake(kin114, { themeId: id });
@@ -351,7 +351,7 @@ test('k) モーダル: シェアは canShare が true のときだけ。キャ�
 });
 
 test('l) 新規ファイルの検査: 500行以内・DOM/外部接続/乱数/禁止名を使わない', () => {
-    const js = ['stage-sharecard-themes.js', 'stage-sharecard-pop.js', 'stage-sharecard.js', 'stage-share-ui.js'].map((n) => 'js/stage/' + n);
+    const js = ['stage-sharecard-themes.js', 'stage-sharecard-pop.js', 'stage-sharecard.js', 'stage-share-ui.js', 'stage-sharecard-chrono.js'].map((n) => 'js/stage/' + n);
     [...js, 'css/stage/share.css', 'tests/stage-sharecard.test.js'].forEach((f) => {
         const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').length;
         assert.ok(lines <= 500, `${f} が ${lines} 行`);
@@ -369,7 +369,7 @@ test('l) 新規ファイルの検査: 500行以内・DOM/外部接続/乱数/禁
     assert.equal((themes.match(/\.strokeText\(/g) || []).length, 1, 'strokeText も U.stext 経由の1か所だけ');
 });
 
-test('m) 本文と見出し直下の一言が途中で切れない: 溢れるときは「。」までの文だけを出す（4テーマ x 全260KIN）', () => {
+test('m) 本文と見出し直下の一言が途中で切れない: 溢れるときは「。」までの文だけを出す（5テーマ x 全260KIN）', () => {
     // fitMessage: 1行8字・最大3行のとき、収まる文までで止める
     const f = fakeCtx();
     f.ctx.font = '10px x';

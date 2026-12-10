@@ -24,7 +24,7 @@ test('o1) 読み込み順が逆（pop → themes）でも pop が登録される
     const pop = sb.StageShareThemes.get('pop');
     assert.equal(pop.id, 'pop');
     assert.notEqual(pop, sb.StageShareThemes.get('tarot'));
-    assert.equal(sb.StageShareThemes.ids().join(','), 'tarot,wamodern,pop,fever');
+    assert.equal(sb.StageShareThemes.ids().join(','), 'chrono,tarot,wamodern,pop,fever');
     assert.equal(warns.length, 0);
     assert.equal(sb.StageShareThemesPending.length, 0, '取り込んだら空にする');
 });
