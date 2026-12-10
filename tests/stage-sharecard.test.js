@@ -16,7 +16,7 @@ const FILES = [
     'data/kin-table-1970-1989.js', 'data/kin-table-1990-2009.js', 'data/kin-table-2010-2029.js',
     'data/kin-table-2030-2065.js', 'data/kin-quotes-260.js', 'data/kin-descriptions.js', 'js/maya-calculator.js',
     'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js',
-    'js/stage/stage-sharecard-themes.js', 'js/stage/stage-sharecard.js', 'js/stage/stage-share-ui.js'
+    'js/stage/stage-sharecard-themes.js', 'js/stage/stage-sharecard-pop.js', 'js/stage/stage-sharecard.js', 'js/stage/stage-share-ui.js'
 ];
 // 読み込み時に DOM を触らないこと（document が無い Node で読み込める）
 FILES.forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
@@ -270,10 +270,12 @@ test('j) モーダル: dialog 属性・プレビュー・保存・二重に開�
         const opener = new El('button'); fdoc.body.appendChild(opener); opener.focus();
         const p = StageShareUI.open({ result: { ...kin114, key: '../a b1' }, themeId: 'pop', brand: '山田' });
         const overlay = fdoc.body.children[fdoc.body.children.length - 1];
-        assert.equal(overlay.attrs.role, 'dialog');
-        assert.equal(overlay.attrs['aria-modal'], 'true');
+        const panel = overlay.find('share-panel');
+        assert.equal(panel.attrs.role, 'dialog', 'dialog は初期フォーカス先の panel に付ける');
+        assert.equal(panel.attrs['aria-modal'], 'true');
+        assert.equal(overlay.attrs.role, undefined, 'overlay は背景だけ（dialog が二重にならない）');
         const title = overlay.find('share-title');
-        assert.equal(overlay.attrs['aria-labelledby'], title.id);
+        assert.equal(panel.attrs['aria-labelledby'], title.id);
         assert.equal(title.textContent, '結果カード画像');
         assert.equal(overlay.find('share-status').textContent, '画像を作っています…');
         assert.ok(fdoc.body.classList.contains('share-lock'));
@@ -346,7 +348,7 @@ test('k) モーダル: シェアは canShare が true のときだけ。キャ�
 });
 
 test('l) 新規ファイルの検査: 500行以内・DOM/外部接続/乱数/禁止名を使わない', () => {
-    const js = ['stage-sharecard-themes.js', 'stage-sharecard.js', 'stage-share-ui.js'].map((n) => 'js/stage/' + n);
+    const js = ['stage-sharecard-themes.js', 'stage-sharecard-pop.js', 'stage-sharecard.js', 'stage-share-ui.js'].map((n) => 'js/stage/' + n);
     [...js, 'css/stage/share.css', 'tests/stage-sharecard.test.js'].forEach((f) => {
         const lines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').length;
         assert.ok(lines <= 500, `${f} が ${lines} 行`);
@@ -397,4 +399,49 @@ test('m) 本文と見出し直下の一言が途中で切れない: 溢れると
             assert.ok(texts.join('').includes(r.lead), `${themeId} KIN ${r.key}: 見出し直下の一言が欠けている`);
         }
     }
+});
+
+test('n) ポップ: 本体とお揃いの新デザイン（旧パステルの色を使わない）、レア度4種・色違いの紋章でも枠内、register は上書きしない', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'js/stage/stage-sharecard-pop.js'), 'utf8');
+    ['#2b2e4a', '#d92b4b', '#f4be37', '#fffdf9', '#fbf1df', '#f0d8b8', '#fff6e6', '#fff6dc'].forEach((c) => assert.ok(src.includes(c), 'ポップの色が無い ' + c));
+    ['#4a3a66', '#e8458f', '#ffd6ea', '#ffe3f1', '#fff3fa', '#ffc4de'].forEach((c) => assert.ok(!src.includes(c), '旧デザインの色が残っている ' + c));
+    assert.equal(StageShareThemes.get('pop').id, 'pop');
+    const pop = StageShareThemes.get('pop');
+    StageShareThemes.register('pop', { id: 'hijack' });       // すでにあるテーマは上書きしない
+    StageShareThemes.register('nope', { id: 'nope' });        // 知らない id は足さない
+    assert.equal(StageShareThemes.get('pop'), pop);
+    assert.equal(StageShareThemes.get('nope').id, 'tarot');
+    assert.deepEqual(StageShareThemes.ids(), THEMES);
+    for (const rank of ['R', 'SR', 'SSR', 'UR', 'X', 'LONGRANK']) {
+        for (const key of ['114', '6', '89', '167', '180']) {
+            const r = JSON.parse(JSON.stringify(ALL.get(key).r));
+            r.rarity.rank = rank;
+            const f = drawFake(r, { themeId: 'pop', brand: '山田サロン' });
+            assertInside(f, `pop ${rank} KIN ${key}`);
+            assert.ok(joined(f).includes(r.rarity.rank.slice(0, 4).toUpperCase()), `pop ${rank}: ランクの文字が無い`);
+        }
+    }
+    // 下のタグ（黒KIN など）とフッターは重ならない: 最後の本文・チップ・タグの文字よりフッターが下にある
+    const f = drawFake(kin114, { themeId: 'pop', brand: '山田サロン' }), fills = f.fills();
+    const foot = fills.find((t) => t.text === '提供 山田サロン'), tag = fills.find((t) => t.text === '絶対拡張KIN');
+    assert.ok(foot && tag && foot.y - tag.y >= 110, `タグとフッターの間が狭い (${foot && tag ? foot.y - tag.y : '?'})`);
+});
+
+test('o) ポップ: 260KIN x 4ランク（屋号つき）で、最後のブロックの下端は zone.bottom+8 以内、フッターの点まで 30px 以上あく。本文が2行まで削られるカードを増やさない', () => {
+    const T = StageShareThemes.get('pop'), DOT_TOP = 1662 - 9;   // paintFooter の点（中心 y=1662・半径 9）の上端
+    assert.ok(fs.readFileSync(path.join(ROOT, 'js/stage/stage-sharecard-pop.js'), 'utf8').includes('1662, 9'), 'フッターの点の位置が変わったらこの検査も直す');
+    assert.ok(T.zone.bottom >= 1610 && T.zone.bottom <= DOT_TOP - 30, 'zone.bottom=' + T.zone.bottom);
+    let worstGap = Infinity, short = 0;
+    for (const { r } of ALL.values()) {
+        for (const rank of ['R', 'SR', 'SSR', 'UR']) {
+            const rr = JSON.parse(JSON.stringify(r)); rr.rarity.rank = rank;
+            const info = StageShareCard.draw(fakeCtx().ctx, rr, { themeId: 'pop', brand: '山田サロン' });
+            assert.ok(info.bottom <= T.zone.bottom + 8, `pop ${rank} KIN ${r.key}: 最後のブロックの下端 ${info.bottom} が zone.bottom+8 を超える`);
+            assert.ok(DOT_TOP - info.bottom >= 30, `pop ${rank} KIN ${r.key}: フッターの点との間隔が狭い (${DOT_TOP - info.bottom})`);
+            worstGap = Math.min(worstGap, DOT_TOP - info.bottom);
+            if (info.msgLines <= 2) short++;
+        }
+    }
+    assert.ok(worstGap >= 30);
+    assert.ok(short < 40, '本文が2行まで削られたカードが多い: ' + short);
 });

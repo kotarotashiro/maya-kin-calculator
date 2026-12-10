@@ -11,7 +11,7 @@ STATUS: STAGE3_DONE
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
   2. 占い師納品用の買い切り配布ZIP（`dist/maya-kin-stage-edition-v1.0.zip`）および生成スクリプト（`scripts/build-stage-zip.mjs`）を完成。
   3. 販売・告知用テキスト一式（`docs/LAUNCH_KIT_stage.md`：note有料記事案・ココナラ出品案・SNS告知5本）を作成。
-- **テスト結果**: `npm test`（`tests/*.test.js` 144件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
+- **テスト結果**: `npm test`（`tests/*.test.js` 160件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
 
 ## 2. 占い師向けの使い方（そのまま説明に使える）
 1. 診断ページ一式（このフォルダ）を https で公開する（例: `https://example.com/maya/`）。
@@ -46,14 +46,15 @@ STATUS: STAGE3_DONE
 | `js/stage/stage-params.js` | 104 | URL パラメータの安全化（純粋関数）。`StageParams.parse / sanitizeText / safeHttpUrl / urlHost` |
 | `js/stage/stage-embed.js` | 123 | LINE用URL・iframe コードの組み立て（純粋関数）。`StageEmbed.normalizeConfig / buildStageUrl / buildIframeCode / resolveBase` |
 | `js/stage/stage-embed-ui.js` | 105 | 屋号・CTA・embed・テーマ固定を画面に当てる。親への高さ通知。`StageEmbedUI.init / get / notifyHeight` |
-| `js/stage/stage-sharecard-themes.js` | 427 | シェア画像のテーマ4種（背景・枠・飾り・配色・フォント）。`StageShareThemes.get / ids / util` |
-| `js/stage/stage-sharecard.js` | 234 | シェア画像の共通レイアウト。`StageShareCard.draw(ctx, result, {themeId, brand}) / render / toBlob / wrapText` |
-| `js/stage/stage-share-ui.js` | 150 | 画像のプレビュー・保存（`<a download>`）・シェア（Web Share API、使える端末だけ）・長押し保存の案内のモーダル |
+| `js/stage/stage-sharecard-themes.js` | 361 | シェア画像のテーマ（タロット・和モダン・確変。背景・枠・飾り・配色・フォント）。`StageShareThemes.get / ids / util / register` |
+| `js/stage/stage-sharecard-pop.js` | 181 | シェア画像のポップガチャ（スタジオ・インディゴ枠・カプセル・シール）。themes.js のあとに読み込み、`register` で自分を足す |
+| `js/stage/stage-sharecard.js` | 272 | シェア画像の共通レイアウト。`StageShareCard.draw(ctx, result, {themeId, brand}) / render / toBlob / wrapText` |
+| `js/stage/stage-share-ui.js` | 152 | 画像のプレビュー・保存（`<a download>`）・シェア（Web Share API、使える端末だけ）・長押し保存の案内のモーダル |
 | `css/stage/embed.css` | 81 | 屋号・誘導ボタン・embed 表示・320〜374px の調整 |
 | `css/stage/share.css` | 61 | シェアモーダル（iframe 内ではボタンの近くに出す） |
 | `embed-builder.html` + `js/builder/embed-builder.js` + `js/builder/builder-copy.js` + `css/builder.css` | 177 / 281 / 40 / 165 | 占い師向けの埋め込みコード生成ツール（`noindex`） |
 | `tests/stage-embed.test.js` | 287 | 安全化・コード生成・偽 DOM での表示・builder の静的検査 |
-| `tests/stage-sharecard.test.js` | 366 | 4テーマ × 260 KIN で描画、はみ出しなし、生年月日なし、モーダルの動き |
+| `tests/stage-sharecard.test.js` | 447 | 4テーマ × 260 KIN で描画、はみ出しなし、生年月日なし、モーダルの動き |
 - 変更: `stage.html`（屋号・CTA・シェアボタンの受け皿と script/link の追加）、`js/stage/stage-controller.js`（URL 設定の適用、テーマ固定、シェアボタン、`StageApp.getConfig()`）。
 - 1段階目のファイル（契約・アダプター・音・演出・テーマ）の説明は git の前の版（commit `8b68950` の本ファイル）を参照。仕組みは変わっていない。
 - `StageApp` に `getConfig()` を追加（安全化済みの URL 設定を返す）。
@@ -77,7 +78,7 @@ STATUS: STAGE3_DONE
 ## 8. 確認の手順
 ```
 npm test                                   # 全部
-node --test "tests/*.test.js"              # Stage だけ（144件）
+node --test "tests/*.test.js"              # Stage だけ（160件）
 ```
 画面は `python -m http.server` で配信して `http://127.0.0.1:8000/stage.html` と `http://127.0.0.1:8000/embed-builder.html`。
 例: `stage.html?theme=fever&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
@@ -119,7 +120,7 @@ node --test "tests/*.test.js"              # Stage だけ（144件）
 星灯りタロット（第9節）と同じ作りで、ポップガチャを「ツヤツヤの立体カプセル × おもちゃ撮影スタジオ」にした。仕様の原本は `C:\Users\田代\.gemini\antigravity\brain\32d911ad-b19b-4e7e-81d2-471ebc7be7b1\CLAUDE_HANDOFF_pop_threejs.md`（第2節・第4節）。入力画面・結果画面・背景の見た目は `css/stage/theme-pop.css`（別の担当が作り替え）、演出まわりの CSS は `css/stage/theme-pop-play.css`。
 
 - 構成: `js/stage/themes/pop.js`（指揮・CSS 版へのフォールバック・待機）／`pop-3d.js`（Three.js の場面・動き・後始末）／`pop-3d-medal.js`（メダルの文字入りテクスチャ・色の整え方・部品づくり＝カプセル・メダル・紙吹雪と星・環境マップ・影）／`js/stage/assets/pop-textures.js`（メダル枠 512x512 とスタジオ背景 1280x720 の Data URI。自動生成なので手で編集しない）。待機の部品は星灯りタロットの `tarot-3d-hold.js`（`StageTarotHold`）を使い回す。読み込み順は three → pop-textures（defer）→ tarot 一式 → pop-3d-medal → pop-3d → pop。
-- 流れ（総 4200ms。performance.now 基準）: 0–0.85s 斜めに回って落下し床で2回弾む（影が連動。0.4s の着地で pon）→ 0.85–2.1s ガタガタ揺れる（段の変わり目で一瞬止まる。後半は速く小刻み。shake+picopico を 0.85 / 1.3 / 1.75s。合わせ目から金の光、カメラが少し寄る）→ 2.1–2.9s 上下の殻が弾け飛びメダルが1回転して正面へ（pon、2.35s に fanfare。紙吹雪と立体の星）→ 2.9–4.2s 余韻（2.9s で「ゲットしたよ！」、3.45s に光沢の筋が1回走って字幕を消す）→ 待機。`onPhase` は drop / land / shake / shake2 / shake3 / open / prize / linger / shimmer。フレームが飛んだときは全部通知し、音は最後の1つだけ（タロットと同じ）。
+- 流れ（総 4200ms。performance.now 基準）: 0–0.85s 斜めに回って落下し床で2回弾む（影が連動。0.4s の着地で pon）→ 0.85–2.1s ガタガタ揺れる（段の変わり目で一瞬止まる。後半は速く小刻み。shake+picopico を 0.85 / 1.3 / 1.75s。合わせ目から金の光、カメラが少し寄る）→ 2.1–2.9s 上下の殻が弾け飛びメダルが裏から1.5回転して表が正面へ（pon、2.35s に fanfare。紙吹雪と立体の星）→ 2.9–4.2s 余韻（2.9s で「ゲットしたよ！」、3.45s に光沢の筋が1回走って字幕を消す）→ 待機。`onPhase` は drop / land / shake / shake2 / shake3 / open / prize / linger / shimmer。フレームが飛んだときは全部通知し、音は最後の1つだけ（タロットと同じ）。
 - 見た目: カプセルの上半分は半透明クリア（内側と外側の2枚。うっすら紋章色に染める）、下半分はキャンディ樹脂（MeshPhysicalMaterial。clearcoat）、合わせ目に白いリム。色は `StagePopMedal.candyColor(result.accent)`: 赤→コーラルレッド #ff4558、青→スカイブルー #1ea7f2、黄→サンフラワーイエロー #ffbb1c、それ以外の色→彩度を上げた同じ色相、彩度が低い（白・灰・不正な値）→パールホワイト #ebe5f5（ごく淡いラベンダー。クリーム背景に溶けないよう iridescence 0.85 と陰影も足す）＋金のリム。合わせ目のリムは球よりほんの少し大きいだけ（半径 0.985R・太さ 0.032）。メダルは側面と縁がサテンゴールド（#e5b94c, metalness .75, roughness .28）、表は 1024x1024 の CanvasTexture（面の地色はクリーム #fff6dc）（`StagePopTextures.medal` の上に バッジ・名前・音を丸ゴシック `Zen Maru Gothic` の濃いインディゴ #2b2e4a で。名前は円に収まるよう縮小・2行）、裏はサテンゴールドの星。床の接地影は放射グラデーションで、高さに応じて大きさ・濃さが変わる。紙吹雪（72片。スマホは44）と立体の星（16個。スマホは10個）は InstancedMesh。
 - 禁止にしたもの: ワイヤーフレームの輪、白い輪っか、端で切れる衝撃波。光（合わせ目・背後・開封の閃光）はすべて通常合成の放射グラデーション（加算合成は使わない。第9節の注意と同じ）で、背後の光は見えている範囲の94%以内に収める。
 - 質感の注意: メダルの表と裏は環境マップを切り、ACES のトーンマップも通さない（`toneMapped: false`。通すとクリームが灰色に寄るため）。ライトが強い（面の明るさが 1.5 倍前後）ので、色 0xb8b8b8＋emissive 0.16 で下げて、描画結果が約 #eee5d0（右側の明るい所は #fffbe0）のはっきりしたクリームになるよう合わせた。文字は濃いインディゴのまま読める。環境マップは明るい擬似スタジオ（暗めの球に白いソフトボックス）で、ガチャ玉とメダルの縁のツヤに使う。
@@ -129,3 +130,10 @@ node --test "tests/*.test.js"              # Stage だけ（144件）
 - 配布ZIP: `scripts/build-stage-zip.mjs` は `css/stage`・`js/stage`・`js/vendor` を丸ごと入れるので、変更不要（テストで確認済み）。embed-builder.html は `pop.js` をテーマ一覧のためだけに読む（3D の部品は読まない。意図どおり）。
 - 確認の方法: `python -m http.server` で出して stage.html を開き、テーマ「ポップガチャ」で再生（サーバーを使えないときは、stage.html を複製して仮想時計の差し替えと再生の呼び出しを足した確認用 HTML を作り、iframe に入れて Chrome headless（`--use-angle=swiftshader --enable-unsafe-swiftshader --allow-file-access-from-files --virtual-time-budget`）で撮れる。headless は幅 500 未満の窓を作れないので、iframe で画面サイズを再現する）。THREE を消す（`delete window.THREE`）と CSS 版で最後まで動く。コマ撮り確認には、`performance.now`・`setTimeout`・`requestAnimationFrame` を仮想時計に差し替え、16.67ms ずつ進める方法が使える（再生はすべて performance.now 基準のため）。
 - テスト: `tests/stage-pop3d.test.js`（登録・色・字の当てはめ・落下・CSS 版・静的検査）／`tests/stage-pop3d-play.test.js`（偽の THREE で play() を動かし、abort 各所の後始末・安全タイマー・phase 通知・待機・傾き・間引き）／`tests/stage-pop-flow.test.js`（実の controller + pop.js で通し・低速端末・スキップ・低モーション）／`tests/stage-pop3d-robust.test.js`（three.min.js に使う API があるか・layout の再計算経路・画素数の上限・描く前の安全タイマー・準備中や描画中の文脈喪失 → CSS 版 → 待機 → 結果）／`tests/helpers/pop-world.js`（tarot-world.js の偽の THREE・時計を使い回し、足りない部品を足す。作った Geometry/Material/Texture を全部記録して dispose 漏れを調べる）。
+
+- 仕上げ v2（2026-12-10。ネタバレ防止・シェアモーダル・画面5点）:
+  - ネタバレ防止: 開封前のメダルは裏（星の面。`rotation.y = π`、`x = 0.18`）で、高さ `INNER_Y = 0.18`（玉の下半分に半分ほど収まる）。表の面（`StagePopMedal.buildMedal` が返す `front`）は開封まで `visible = false`（玉が落下・揺れでどう回っても、文字は殻越しにも見えない。計算でも表の法線は常にカメラの反対側）。開封で裏（π）から `2τ`（4π）へ 1.5 回転して表が正面に止まる。`rotation.x` も 0.18 から続けて、k=0 で姿勢が飛ばない。待機中のポインター追従・ツヤは従来どおり。
+  - シェアモーダル: 開いた直後のフォーカスは `.share-panel`（`tabindex="-1"`・outline なし）で、`role="dialog"`・`aria-modal`・`aria-labelledby` もこの panel に付ける（overlay は背景だけ。dialog が二重にならない）。Tab は最初のボタン、Shift+Tab は最後のボタンへ（panel は最初のボタンの手前にあるので、トラップは panel を特別扱い）。Esc・フォーカスの復帰は従来どおり。ポップは `.share-actions` に row-gap 18 / column-gap 12 / margin-bottom 6、保存・シェアは `0 5px 0` の単色影、閉じるは `0 4px 0`。
+  - 画面5点（base.css）: 月・日セレクトは `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`（420px 以下は 1.15fr 1fr 1fr・16px・矢印を右へ詰める。359px 以下は従来の 2 列）／音・スキップは入力・結果画面（`body:not([data-screen="play"])`）で `absolute`、演出中だけ `fixed`（`data-screen` は controller の `setScreen` が付ける）／`.rc-message` は左揃え／待機に入る（`holdBegin`）とスキップは `disabled`（`.ctl-skip:disabled` が透明・操作不可）。次の再生は `setScreen('play')` で元に戻る。Escape・abort は待機中も効く／420px 以下のテーマチップは 2×2（奇数なら最後は中央）。
+  - テスト: `tests/stage-share-focus.test.js`（初期フォーカス・Tab の循環）／`tests/stage-polish-css.test.js`（画面5点の CSS）／`tests/stage-pop3d-play.test.js` の n)（開封前の姿勢・飛ばない・表で止まる）／`tests/stage-hold.test.js` の h8・h8b（スキップの隠れ方と復帰）。
+  - レビュー後の直し: 共有画像のポップは、themes.js より先に読まれても `StageShareThemesPending` 経由で登録される（`get('pop')` が未登録でタロットに戻るときは console.warn を1回）。ポップの `zone.bottom` は 1620（最後のブロックの下端 ≤ zone.bottom+8、フッターの点の上端まで 30px 以上。`StageShareCard.draw` が `{ bottom, zoneBottom, msgLines, fits }` を返す）。タロットのチップは 420px 以下の 2×2 でも下線が文字幅（`justify-self: center`）。`holdBegin` は abort 済みなら何もしない。`tests/helpers/hold-world.js`（偽の DOM・時計・controller の世界。stage-hold と stage-hold-skip が使う）、`tests/stage-sharecard-order.test.js`（読み込み順・警告）、`tests/stage-hold-skip.test.js`（h10）を追加。

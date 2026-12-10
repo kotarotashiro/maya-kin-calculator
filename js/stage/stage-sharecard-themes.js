@@ -1,6 +1,7 @@
 /**
  * Stage Edition: シェアカード画像のテーマ4種（Canvas の図形と文字だけで描く。外部画像なし）
- * 読み込み時に DOM を触らない。公開: StageShareThemes = { get(id), ids(), util }
+ * 読み込み時に DOM を触らない。公開: StageShareThemes = { get(id), ids(), register(id, theme), util }
+ * ポップだけは stage-sharecard-pop.js（このファイルのあとに読み込む）
  *
  * テーマの形:
  *   { id, f(kind,size,weight), load:[[weight,family]], sample, zone:{l,r,top,bottom}, gap, size{}, sub{}, kw{}, tag{},
@@ -14,7 +15,6 @@
     const TAU = Math.PI * 2;
     const SERIF = '"Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
     const CINZEL = '"Cinzel", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif';
-    const MARU = '"Zen Maru Gothic", "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", sans-serif';
     const GOTHIC = '"Noto Sans JP", system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
 
     // ---------- 小物 ----------
@@ -238,90 +238,7 @@
         };
     })();
 
-    // ---------- 3. ポップガチャ ----------
-    const pop = (() => {
-        const INK = '#4a3a66', PINK = '#e8458f', PAL = ['#ff5fa2', '#ffc93c', '#5fe0c0', '#6fc8ff', '#9b8cff', '#ff9a5a'];
-        const CHIP_BG = ['#fff6d6', '#ffe3f1', '#dcf8ef', '#e0f2ff'], CHIP_LN = ['#ffd666', '#ff9fc4', '#7fe0c0', '#8fd3ff'];
-        const f = U.fonts({ display: MARU, body: MARU, en: MARU });
-        const acc = (R) => (U.sat(R.accent) < 0.2 ? '#9b8cff' : R.accent);   // 白KINの灰色が浮くので補正
-        const confetti = (ctx, rnd, n, y0, y1) => {
-            for (let i = 0; i < n; i++) {
-                const s = 12 + rnd() * 20, c = PAL[Math.floor(rnd() * PAL.length)], k = Math.floor(rnd() * 4);
-                ctx.save(); ctx.translate(rnd() * 1080, y0 + rnd() * (y1 - y0)); ctx.rotate(rnd() * TAU);
-                ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.lineCap = 'round';
-                if (k === 0) ctx.fillRect(-s, -s / 2.4, s * 2, s / 1.2);
-                else if (k === 1) { U.circle(ctx, 0, 0, s / 2); ctx.fill(); }
-                else if (k === 2) { U.star(ctx, 0, 0, s, s * 0.45, 0); ctx.fill(); }
-                else { ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(-s / 2, -s, 0, 0); ctx.quadraticCurveTo(s / 2, s, s, 0); ctx.stroke(); }
-                ctx.restore();
-            }
-        };
-        const capsule = (ctx, cx, cy, r, c) => {
-            ctx.save(); U.circle(ctx, cx, cy, r); ctx.clip();
-            ctx.fillStyle = U.lg(ctx, cx - r, cy - r, cx + r, cy, [[0, U.mix(c, '#ffffff', 0.25)], [1, c]]); ctx.fillRect(cx - r, cy - r, r * 2, r);
-            ctx.fillStyle = '#fff'; ctx.fillRect(cx - r, cy, r * 2, r); ctx.fillStyle = 'rgba(160,140,200,.25)'; ctx.fillRect(cx - r, cy + r * 0.55, r * 2, r);
-            ctx.restore();
-            ctx.strokeStyle = INK; ctx.lineWidth = 8; U.circle(ctx, cx, cy, r); ctx.stroke(); U.line(ctx, cx - r, cy, cx + r, cy);
-            ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.7, Math.PI * 1.15, Math.PI * 1.4); ctx.stroke();
-        };
-        return {
-            id: 'pop', f, titleW: 900, msgW: 700, leadW: 900,
-            load: [['900', 'Zen Maru Gothic'], ['700', 'Zen Maru Gothic']],
-            sample: 'KINガチャ けっか発表！マヤ暦KIN診断提供 SSR',
-            zone: { l: 140, r: 940, top: 430, bottom: 1640 }, gap: 40,
-            size: { title: 160, titleMin: 44, sub: 46, lead: 52, leadLH: 72, msg: 44, msgLH: 72, msgPadX: 34, msgPadY: 36, msgLines: 5 },
-            sub: { kind: 'body', w: 900, spaced: false },
-            kw: { font: f('body', 36, 700), padX: 32, h: 76, gap: 16, rowGap: 14, ink: () => INK },
-            tag: { font: f('body', 40, 900), padX: 40, h: 82, gap: 16, rowGap: 14, ink: () => '#5a3a00' },
-            pal: (R) => ({ accent: acc(R), sub: PINK, lead: INK, msg: INK }),
-            paintBackground(ctx, W, H, R) {
-                ctx.fillStyle = U.lg(ctx, 0, 0, W, H, [[0, '#ffd6ea'], [0.5, '#e4e8ff'], [1, '#fff0c4']]); ctx.fillRect(0, 0, W, H);
-                [[120, 160, 260, '#fff8c8'], [980, 420, 300, '#cfeeff'], [60, 1500, 320, '#d4f7e8'], [1000, 1750, 280, '#ffd0e6']].forEach((b) => { ctx.fillStyle = U.rgba(b[3], 0.8); U.circle(ctx, b[0], b[1], b[2]); ctx.fill(); });
-                ctx.fillStyle = 'rgba(255,255,255,.6)';
-                for (let y = 0, r = 0; y < H + 60; y += 78, r++) for (let x = (r % 2) * 45; x < W + 60; x += 90) { U.circle(ctx, x, y, 9); ctx.fill(); }
-                confetti(ctx, U.rng(U.hash('pop' + R.key)), 60, 0, H);
-            },
-            paintFrame(ctx, W, H, R) {
-                const c = acc(R);
-                U.rr(ctx, 70, 316, 940, 1490, 84); ctx.fillStyle = 'rgba(255,120,185,.5)'; ctx.fill();
-                U.rr(ctx, 70, 300, 940, 1490, 84); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 14; ctx.strokeStyle = c; ctx.stroke();
-                U.rr(ctx, 100, 330, 880, 1410, 60); ctx.setLineDash([2, 22]); ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = U.rgba(c, 0.45); ctx.stroke(); ctx.setLineDash([]);
-                const rnd = U.rng(U.hash('pf' + R.key)); confetti(ctx, rnd, 9, 0, 250); confetti(ctx, rnd, 7, 1800, H);
-                capsule(ctx, W / 2, 300, 100, c);
-            },
-            head(ctx, R, ui, pal) {
-                return { h: 184, gap: 40, paint(y) {
-                    ctx.font = f('en', 40, 900); ctx.fillStyle = PINK; U.text(ctx, 'KINガチャ けっか発表！', ui.cx, y + 20, ui.w);
-                    const by = y + 128, c = pal.accent;
-                    ctx.font = f('en', 54, 900); const gap = 26, rd = 108, bw = Math.min(ctx.measureText(R.badge).width + 70, ui.w - gap - rd);
-                    const x0 = ui.cx - (bw + gap + rd) / 2;
-                    U.rr(ctx, x0, by - 46, bw, 92, 46); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke();
-                    ctx.fillStyle = U.lum(c) > 0.62 ? INK : '#fff'; U.text(ctx, R.badge, x0 + bw / 2, by + 2, bw - 30);
-                    const rx = x0 + bw + gap + rd / 2;
-                    U.star(ctx, rx, by, rd / 2 + 4, rd / 2 - 8, 0, 14); ctx.fillStyle = '#ffd666'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
-                    ctx.font = f('en', 40, 900); ctx.fillStyle = INK; U.text(ctx, R.rank, rx, by + 2, rd - 26);
-                } };
-            },
-            paintTitle(ctx, text, cx, cy, size, maxW, R) {
-                ctx.font = f('display', size, 900); ctx.fillStyle = U.mix(acc(R), '#ffffff', 0.55); U.text(ctx, text, cx, cy + 9, maxW);
-                ctx.fillStyle = INK; U.text(ctx, text, cx, cy, maxW);
-            },
-            paintMsgBox(ctx, x, y, w, h) {
-                U.rr(ctx, x, y, w, h, 44); ctx.fillStyle = '#fff3fa'; ctx.fill(); ctx.strokeStyle = '#ffc4de'; ctx.lineWidth = 5; ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(x + w / 2 - 28, y + 3); ctx.lineTo(x + w / 2, y - 28); ctx.lineTo(x + w / 2 + 28, y + 3); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#fff3fa'; ctx.fillRect(x + w / 2 - 24, y + 1, 48, 6);
-            },
-            paintChip(ctx, x, y, w, h, i) { U.rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = CHIP_BG[i % 4]; ctx.fill(); ctx.strokeStyle = CHIP_LN[i % 4]; ctx.lineWidth = 4; ctx.stroke(); },
-            paintTag(ctx, x, y, w, h) {
-                U.rr(ctx, x, y + 5, w, h, h / 2); ctx.fillStyle = '#e09a1c'; ctx.fill();
-                U.rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = U.lg(ctx, 0, y, 0, y + h, [[0, '#ffe08a'], [1, '#ffb938']]); ctx.fill();
-            },
-            paintFooter(ctx, W, H, ft) {
-                [PAL[0], PAL[1], PAL[2]].forEach((c, i) => { ctx.fillStyle = c; U.circle(ctx, W / 2 + (i - 1) * 40, 1656, 9); ctx.fill(); });
-                U.foot(ctx, ft, { cx: W / 2, y1: 1694, y2: 1726, maxW: 760, f1: (s) => f('body', s, 900), s1: 38, c1: INK, f2: (s) => f('body', s, 700), s2: 24, c2: '#7a6a99' });
-            }
-        };
-    })();
+    // ---------- 3. ポップガチャ は stage-sharecard-pop.js（register で追加。読み込み順はどちらでも可。先に読まれたら StageShareThemesPending 経由で取り込む） ----------
 
     // ---------- 4. 激アツ確変 ----------
     const fever = (() => {
@@ -414,13 +331,31 @@
         };
     })();
 
-    const themes = { tarot, wamodern, pop, fever };
+    const themes = { tarot, wamodern, fever };
     const IDS = ['tarot', 'wamodern', 'pop', 'fever'];
 
+    const warned = {};
     root.StageShareThemes = {
-        /** 未知の id は tarot に戻す */
-        get(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(themes, id) ? themes[id] : themes.tarot; },
+        /** 未知の id は tarot に戻す。既知の id なのに未登録（ファイルが無い・読み込み順が違う）のときは、黙らず1回だけ警告する */
+        get(id) {
+            if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(themes, id)) return themes[id];
+            if (typeof id === 'string' && IDS.indexOf(id) >= 0 && !warned[id]) {
+                warned[id] = true;
+                try { root.console.warn('[stage] share card theme "' + id + '" is not registered; using tarot'); } catch (e) { /* 警告の失敗で止めない */ }
+            }
+            return themes.tarot;
+        },
         ids() { return IDS.slice(); },
+        /** 別ファイルのテーマを足す（既知の id で、まだ無いときだけ。無いままだと get は tarot に戻る） */
+        register(id, theme) { if (IDS.indexOf(id) >= 0 && theme && !Object.prototype.hasOwnProperty.call(themes, id)) themes[id] = theme; },
         util: U
     };
+    // 別ファイルのテーマが、このファイルより先に読まれていたとき（stage-sharecard-pop.js が積んだ build 関数）をここで取り込む
+    const pending = root.StageShareThemesPending;
+    root.StageShareThemesPending = [];
+    if (Array.isArray(pending)) {
+        pending.forEach((build) => {
+            try { build(root.StageShareThemes); } catch (e) { try { root.console.warn('[stage] share card theme failed to load', e); } catch (e2) { /* noop */ } }
+        });
+    }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

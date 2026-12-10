@@ -2,7 +2,7 @@
  * Stage Edition: シェア用の結果カード画像のモーダル（プレビュー・保存・シェア）。
  * 公開: StageShareUI = { async open({ result, themeId, brand }), close() }
  * DOM はこの JS が createElement で作る（結果の文字は textContent / alt 属性だけで入れる）。
- * 必要: stage-sharecard-themes.js, stage-sharecard.js, css/stage/share.css
+ * 必要: stage-sharecard-themes.js, stage-sharecard-pop.js（ポップの絵柄）, stage-sharecard.js, css/stage/share.css
  */
 (function (root) {
     'use strict';
@@ -43,11 +43,13 @@
     }
 
     function build(titleId) {
-        const overlay = mk('div', 'share-overlay');
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-labelledby', titleId);
+        const overlay = mk('div', 'share-overlay'); // 背景だけ（名前・役割は持たない。dialog が二重にならないように）
         const panel = mk('div', 'share-panel');
+        // 開いた直後のフォーカス先は panel。名前と役割（dialog）をここに付ける。ボタンに枠が出ない。Tab を押すと最初のボタンへ進む
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+        panel.setAttribute('aria-labelledby', titleId);
+        panel.setAttribute('tabindex', '-1');
         const heading = mk('h2', 'share-title', '結果カード画像');
         heading.id = titleId;
         const status = mk('p', 'share-status', '画像を作っています…');
@@ -103,6 +105,7 @@
             if (!list.length) return;
             const first = list[0], last = list[list.length - 1], cur = doc.activeElement;
             if (!ui.overlay.contains(cur)) { e.preventDefault(); first.focus(); }
+            else if (cur === ui.panel) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } // panel は最初のボタンの手前にある
             else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
             else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
         };
@@ -112,7 +115,7 @@
         doc.body.classList.add('share-lock');
         doc.body.appendChild(ui.overlay);
         placeForEmbed(ui, st.prev);
-        try { ui.closeBtn.focus({ preventScroll: true }); } catch (e) { ui.closeBtn.focus(); }
+        try { ui.panel.focus({ preventScroll: true }); } catch (e) { ui.panel.focus(); }
 
         try {
             const card = root.StageShareCard;

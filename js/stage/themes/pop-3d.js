@@ -18,7 +18,8 @@
     const TILT_X = 0.3, TILT_Y = 0.22; // 待機中の傾きの最大（ラジアン）
     const MAX_PIXELS = 2.5e6;               // canvas の画素数の上限
     const IDLE_S = 30;                 // 待機がこれより長く続いたら、描画を間引く（4フレームに1回。勝手には進めない）
-    const FINAL = { x: 0, y: 0.14, z: 0.7 }, INNER_Y = 0.34;
+    const FINAL = { x: 0, y: 0.14, z: 0.7 }, INNER_Y = 0.18; // 開封前のメダルの高さ。裏（星の面）を向けて、玉の下半分に半分ほど収める
+    const PRE_RX = 0.18;                  // 開封前の傾き（x）。開封の瞬間もここから続ける（姿勢が飛ばない）
     const TAU = Math.PI * 2;
 
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -288,16 +289,18 @@
                     cap.bot.position.set(4 * u, -4 * u - 18 * u * u, -3 * u);
                     cap.bot.rotation.set(-3 * u, 0, 6 * u);
 
-                    // ---- メダル: 玉の中で転がる → くるっと1回転して正面へ ----
+                    // ---- メダル: 玉の中で転がる → 裏から1.5回転して表が正面へ ----
                     const m = md.group, k = c01(u / 0.75), e = outBack(k, 1.5);
                     const l = Math.max(0, t - (T.open + 0.75)), kk = c01(l / 0.5); // 正面に収まってからの、ゆるい揺れの立ち上がり
+                    md.front.visible = opened; // 表の面（結果の文字）は開封の瞬間まで描かない
                     if (!opened) {
+                        // 開封前は裏（星の面）を向ける＋表の面は描かない。落下・揺れで玉がどう回っても、結果の文字は透明な殻越しにも見えない
                         m.position.set(0.05 * gate * Math.sin(t * 21), INNER_Y, 0);
-                        m.rotation.set(0, 0, 0.35 * gate * Math.sin(t * 17));
+                        m.rotation.set(PRE_RX, Math.PI, 0.35 * gate * Math.sin(t * 17));
                         m.scale.setScalar(0.5);
                     } else {
                         m.position.set(lerp(0, FINAL.x, e), lerp(INNER_Y, FINAL.y, e) + Math.sin(Math.PI * k) * 0.45, lerp(0, FINAL.z, e));
-                        m.rotation.set(-0.05 * e, TAU * (inOutCubic(k) - 1), Math.sin(Math.PI * k) * 0.25);
+                        m.rotation.set(lerp(PRE_RX, -0.05, e), lerp(Math.PI, TAU * 2, inOutCubic(k)), Math.sin(Math.PI * k) * 0.25); // 裏から1.5回転して表がぴたりと正面。k=0 で開封前の姿勢とつながる
                         m.scale.setScalar(lerp(0.5, 1, e));
                         m.position.y += Math.sin(t * 1.3) * 0.045 * kk;
                         m.rotation.y += Math.sin(t * 0.9) * 0.1 * kk + tiltS.x * TILT_X * kh;

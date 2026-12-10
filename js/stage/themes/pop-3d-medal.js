@@ -261,7 +261,7 @@
         const sheen = new THREE.Mesh(new THREE.CircleGeometry(R * 0.99, 64), new THREE.MeshBasicMaterial({ map: streak, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
         sheen.position.z = T / 2 + 0.01; sheen.renderOrder = 5;
         group.add(side, r1, r2, front, back, sheen);
-        return { group, frontMat, sheen };
+        return { group, frontMat, front, sheen };
     }
 
     /** 紙吹雪（多色の小片）と小さな立体の星。InstancedMesh。update(τ) τ=弾けてからの秒数。弾けた位置は origin */

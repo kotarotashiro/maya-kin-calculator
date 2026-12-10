@@ -191,8 +191,9 @@
         const gs = blocks.slice(0, -1).reduce((a, b) => a + b.gap, 0);
         const k = gs > 0 ? Math.max(0.3, Math.min(1.5, (avail - hs) / gs)) : 1;
         const used = hs + gs * k;
-        return { fits: used <= avail + 1, paint() {
-            let y = z.top + Math.max(0, (avail - used) / 2);
+        const top0 = z.top + Math.max(0, (avail - used) / 2);
+        return { fits: used <= avail + 1, bottom: top0 + used, paint() {
+            let y = top0;
             blocks.forEach((b) => {
                 ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 b.paint(Math.round(y));
@@ -220,6 +221,7 @@
         plan.paint();
         ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; T.paintFooter(ctx, W, H, ft, R, T.pal(R)); ctx.restore();
         ctx.restore();
+        return { bottom: plan.bottom, zoneBottom: T.zone.bottom, msgLines: lines, fits: plan.fits }; // 並べた最後のブロックの下端（テスト・確認用）
     }
 
     /** 実際に描く文字で、使うフォントを最大1.5秒だけ待って読み込む（失敗しても続行） */

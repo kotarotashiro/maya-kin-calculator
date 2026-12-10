@@ -237,3 +237,29 @@ test('g6) 待機中に WebGL の文脈が失われても、固まらずに終わ
     assert.ok(s.out.err && /contextlost/.test(s.out.err.message));
     assertHoldCleaned(W, '文脈喪失');
 });
+
+test('n) ネタバレ防止: 開封前のメダルは裏（rotation.y=π）・低め（y=0.18）・表の面は描かない。開封の瞬間は姿勢が飛ばず、裏から回って表（1.5回転）で止まる', async () => {
+    const W = makePopWorld({});
+    const s = start(W);
+    await until(W, () => W.c.render >= 1, true);
+    const grp = W.c.groups.find((g) => g.children.length === 6);
+    const front = grp.children[3];
+    const pre = [], post = [];
+    for (let i = 0; i < 400; i++) {
+        await step(W, 16, true);
+        const t = (W.w.t - s.t0) / 1000;
+        if (t < 2.1) pre.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible });
+        else if (t < 2.14) post.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible, t });
+        if (t > 2.15) break;
+    }
+    assert.ok(pre.length > 100, '開封前を十分に見た: ' + pre.length);
+    assert.ok(pre.every((q) => Math.abs(q.ry - Math.PI) < 1e-9 && Math.abs(q.rx - 0.18) < 1e-9), '開封前は裏向き・x=0.18');
+    assert.ok(pre.every((q) => Math.abs(q.y - 0.18) < 0.07 && q.y < 0.3), '開封前は低め（揺れの幅を除いて 0.18）');
+    assert.ok(pre.every((q) => q.vis === false), '開封前は表の面を描かない');
+    assert.ok(post.length >= 1 && post[0].vis === true, '開封で表の面が出る');
+    assert.ok(Math.abs(post[0].ry - Math.PI) < 0.3 && Math.abs(post[0].rx - 0.18) < 0.05 && Math.abs(post[0].y - 0.18) < 0.07, '開封の瞬間は開封前の姿勢から続く（飛ばない）');
+    await until(W, () => W.w.t - s.t0 >= 3500, true);
+    const turn = (grp.rotation.y % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    assert.ok(Math.min(turn, Math.PI * 2 - turn) < 0.2, '余韻のころには表が正面: ' + grp.rotation.y);
+    s.ac.abort(); await flush(); await step(W, 50, false);
+});

@@ -99,7 +99,9 @@
                 ? Math.min(HOLD_LIMIT_MAX, planned + HOLD_SLACK)
                 : Math.min(root.StageThemes.MAX_DURATION, planned + 300);
             timer = setTimeout(() => ac.abort(), limit);
-            const holdBegin = () => { clearTimeout(timer); timer = null; };
+            // 待機（タップして結果をみる）に入ったらスキップは要らない: 隠す（.ctl-skip:disabled は透明＋操作不可）。次の再生は setScreen('play') で元に戻る。
+            // Escape・abort での即結果はそのまま効く（keydown は skip() を呼ぶだけでボタンの状態を見ない）
+            const holdBegin = () => { if (signal.aborted) return; clearTimeout(timer); timer = null; UI.$('btn-skip').disabled = true; }; // abort 済み（古い再生の遅れた呼び出し）なら何もしない
             const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
 
             if (isReduced) {

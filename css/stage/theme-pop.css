@@ -121,13 +121,16 @@ body[data-theme="pop"] .btn-primary:disabled::before { display: none; }
 body[data-theme="pop"] .btn-ghost,
 body[data-theme="pop"] .share-btn-ghost {
     background: #fff; color: #2b2e4a; font-size: 16px; letter-spacing: .06em;
-    box-shadow: 0 5px 0 #f0d8b8, 0 5px 0 2px #2b2e4a;
 }
-body[data-theme="pop"] .btn-ghost:not(:disabled):active,
-body[data-theme="pop"] .share-btn-ghost:active { transform: translateY(4px); box-shadow: 0 1px 0 #f0d8b8, 0 1px 0 2px #2b2e4a; }
+body[data-theme="pop"] .btn-ghost { box-shadow: 0 5px 0 #f0d8b8, 0 5px 0 2px #2b2e4a; }
+body[data-theme="pop"] .btn-ghost:not(:disabled):active { transform: translateY(4px); box-shadow: 0 1px 0 #f0d8b8, 0 1px 0 2px #2b2e4a; }
 body[data-theme="pop"] .btn-ghost { margin-bottom: 6px; }
-body[data-theme="pop"] .share-btn-primary { font-size: 17px; }
-body[data-theme="pop"] .share-btn-primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #2b2e4a; }
+/* ---- シェアのモーダル: ボタンは単色の立体影だけ（二重の枠をやめる）。上の影と下のボタン・ヒントの間に余白をとる ---- */
+body[data-theme="pop"] .share-actions { row-gap: 18px; column-gap: 12px; margin-bottom: 6px; }
+body[data-theme="pop"] .share-btn-primary { font-size: 17px; box-shadow: 0 5px 0 #2b2e4a, 0 10px 14px rgba(43, 46, 74, .18); }
+body[data-theme="pop"] .share-btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 #2b2e4a; }
+body[data-theme="pop"] .share-btn-ghost { box-shadow: 0 4px 0 #2b2e4a; }
+body[data-theme="pop"] .share-btn-ghost:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b2e4a; }
 body[data-theme="pop"] .btn-cta {
     border: 2px solid #2b2e4a; border-radius: 999px; background: var(--btn-bg); color: #fff; font-weight: 900;
     box-shadow: 0 6px 0 #2b2e4a; text-shadow: 0 2px 0 rgba(43, 46, 74, .35);
@@ -161,7 +164,7 @@ body[data-theme="pop"] .result-card {
 body[data-theme="pop"] .rc-title { font-weight: 900; font-size: min(clamp(40px, 13vw, 60px), var(--rc-fit, 99px)); color: #2b2e4a; text-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 35%, #fff); }
 body[data-theme="pop"] .rc-subtitle { font-weight: 900; color: var(--accent-ui); }
 body[data-theme="pop"] .rc-lead { font-size: 20px; font-weight: 900; }
-body[data-theme="pop"] .rc-message { font-size: 17px; line-height: 1.85; font-weight: 700; border: 2px dashed #f0d8b8; border-radius: 18px; }
+body[data-theme="pop"] .rc-message { text-align: left; font-size: 17px; line-height: 1.85; font-weight: 700; border: 2px dashed #f0d8b8; border-radius: 18px; }
 body[data-theme="pop"] .rc-keyword { font-size: 15px; font-weight: 700; border-width: 2px; color: #2b2e4a; }
 body[data-theme="pop"] .rc-tag { border: 2px solid #2b2e4a; border-radius: 999px; font-weight: 900; box-shadow: 0 2px 0 #2b2e4a; }
 body[data-theme="pop"] .rc-row { font-size: 15px; }
