@@ -14,57 +14,133 @@ body[data-theme="tarot"] {
     --ctl-bg: rgba(14, 18, 52, .62);
     --ctl-border: rgba(235, 207, 136, .5);
     --ctl-ink: #f6e3a8;
-    --panel-bg: linear-gradient(160deg, rgba(34, 44, 106, .55), rgba(14, 18, 56, .62));
-    --panel-border: rgba(235, 207, 136, .32);
-    --panel-radius: 22px;
-    --panel-shadow: 0 14px 44px rgba(2, 4, 24, .55), inset 0 0 28px rgba(235, 207, 136, .06);
-    --field-bg: rgba(8, 10, 38, .6);
-    --field-border: rgba(235, 207, 136, .38);
-    --btn-bg: linear-gradient(135deg, #f6e3a8, #d9b25f 55%, #f1d489);
-    --btn-ink: #1b1740;
-    --btn-radius: 999px;
-    --btn-shadow: 0 8px 26px rgba(217, 178, 95, .35), inset 0 1px 0 rgba(255, 255, 255, .6);
-    --chip-bg: rgba(14, 18, 56, .5);
-    --chip-border: rgba(235, 207, 136, .4);
-    --chip-on-bg: linear-gradient(135deg, #f6e3a8, #d9b25f);
-    --chip-on-ink: #1b1740;
-    --card-bg: linear-gradient(165deg, rgba(34, 44, 108, .9), rgba(11, 15, 50, .94));
-    --card-border: rgba(235, 207, 136, .5);
-    --card-radius: 24px;
-    --card-shadow: 0 0 46px rgba(246, 227, 168, .18), 0 18px 50px rgba(2, 4, 24, .6);
-    --quote-bg: rgba(255, 255, 255, .06);
-    --kw-bg: rgba(235, 207, 136, .1);
+    /* 高級サロン／アンティーク招待状: シャープな角・濃紺の半透明・金の二重罫線 */
+    --panel-bg: rgba(8, 12, 34, .72);
+    --panel-border: rgba(232, 200, 114, .42);
+    --panel-radius: 4px;
+    --panel-shadow: 0 14px 44px rgba(2, 4, 24, .55);
+    --field-radius: 0;
+    --field-bg: transparent;
+    --field-border: rgba(232, 200, 114, .45);
+    --btn-bg: linear-gradient(180deg, rgba(232, 200, 114, .22), rgba(232, 200, 114, .07));
+    --btn-ink: #f6e3a8;
+    --btn-radius: 2px;
+    --btn-shadow: none;
+    --chip-bg: transparent;
+    --chip-border: transparent;
+    --chip-on-bg: transparent;
+    --chip-on-ink: #f6e3a8;
+    --card-bg: rgba(8, 12, 34, .72);
+    --card-border: rgba(232, 200, 114, .42);
+    --card-radius: 4px;
+    --card-shadow: 0 18px 50px rgba(2, 4, 24, .6);
+    --quote-bg: rgba(255, 255, 255, .05);
+    --kw-bg: rgba(235, 207, 136, .08);
     --kw-border: rgba(235, 207, 136, .4);
     --tag-bg: linear-gradient(135deg, #f6e3a8, #d9b25f);
     --tag-ink: #1b1740;
     --rule: rgba(235, 207, 136, .25);
 }
-.bg-tarot {
-    background:
-        radial-gradient(ellipse 90% 55% at 50% 0%, #2a3680 0%, rgba(42, 54, 128, 0) 70%),
-        radial-gradient(ellipse 70% 40% at 80% 100%, rgba(120, 80, 190, .35), transparent 70%),
-        linear-gradient(180deg, #121847 0%, #090c2c 60%, #05071c 100%);
-}
-.bg-tarot::before {
-    content: ""; position: absolute; inset: 0; opacity: .75;
-    background-image:
-        radial-gradient(1px 1px at 20px 30px, #fff, transparent),
-        radial-gradient(1.2px 1.2px at 90px 120px, #f6e3a8, transparent),
-        radial-gradient(1.6px 1.6px at 160px 60px, #fff, transparent),
-        radial-gradient(1px 1px at 210px 180px, #cfd9ff, transparent),
-        radial-gradient(1px 1px at 50px 190px, #fff, transparent);
-    background-size: 240px 220px;
-    animation: trTwinkle 7s ease-in-out infinite alternate;
-}
-@keyframes trTwinkle { from { opacity: .45; } to { opacity: .9; } }
 
+/* ---- 背景: 夜空の画像（tarot-textures.js が --tarot-bg-night に入れる）。変数が無いときは今までのグラデーション ---- */
+.bg-tarot {
+    background-color: #090c2c;
+    background-image:
+        linear-gradient(180deg, rgba(5, 7, 28, .3) 0%, rgba(5, 7, 28, .05) 38%, rgba(5, 7, 28, .45) 100%),
+        var(--tarot-bg-night,
+            radial-gradient(ellipse 90% 55% at 50% 0%, #2a3680 0%, rgba(42, 54, 128, 0) 70%),
+            radial-gradient(ellipse 70% 40% at 80% 100%, rgba(120, 80, 190, .35), transparent 70%),
+            linear-gradient(180deg, #121847 0%, #090c2c 60%, #05071c 100%));
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+/* スマホ縦: 横長の画像の真ん中だけだと星雲が見えないので、右上の雲が入るよう寄せる（引き伸ばさず、トリミングだけ） */
+@media (max-aspect-ratio: 1/1) { .bg-tarot { background-position: center, 82% 0; } }
+
+/* ---- パネル（入力フォーム・結果カード）: 外枠 + 内側 7px の極細線の二重罫線 ---- */
+body[data-theme="tarot"] #kin-form { position: relative; }
+body[data-theme="tarot"] .result-card { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body[data-theme="tarot"] #kin-form::before,
 body[data-theme="tarot"] .result-card::before {
-    content: ""; position: absolute; inset: 8px; border-radius: 17px; pointer-events: none;
-    border: 1px solid rgba(235, 207, 136, .28);
+    content: ""; position: absolute; inset: 7px; border-radius: 2px; pointer-events: none;
+    border: 1px solid rgba(232, 200, 114, .22);
 }
 body[data-theme="tarot"] .rc-title { color: #f6e3a8; text-shadow: 0 0 22px rgba(246, 227, 168, .35); }
-body[data-theme="tarot"] .rc-badge { background: linear-gradient(135deg, var(--accent), #2c2f6e); }
-body[data-theme="tarot"] .rc-rank { color: #f6e3a8; }
+body[data-theme="tarot"] .rc-badge { background: linear-gradient(135deg, var(--accent), #2c2f6e); border-radius: 2px; letter-spacing: .2em; }
+body[data-theme="tarot"] .rc-rank { display: none; } /* SR などのソシャゲ表記は出さない */
+body[data-theme="tarot"] .rc-top { justify-content: center; }
+body[data-theme="tarot"] .rc-message,
+body[data-theme="tarot"] .rc-keyword,
+body[data-theme="tarot"] .rc-tag { border-radius: 2px; }
+
+/* ---- 生年月日: 背景透明 + 金の下線だけ。フォーカスで下線が明るく光る ---- */
+body[data-theme="tarot"] .field input[type="text"],
+body[data-theme="tarot"] .field select {
+    background-color: transparent; border: 0; border-bottom: 1px solid rgba(232, 200, 114, .45); border-radius: 0;
+    padding-left: 4px; font-size: 18px; /* 16px 以上（スマホで拡大されない） */
+    transition: border-color .25s ease, box-shadow .25s ease, background-color .25s ease;
+}
+body[data-theme="tarot"] .field select {
+    padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e8c872' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size: 12px 8px; background-position: right 4px center; background-repeat: no-repeat;
+}
+body[data-theme="tarot"] .field input[type="text"]:focus-visible,
+body[data-theme="tarot"] .field select:focus-visible {
+    outline: none; border-bottom-color: #f6e3a8; background-color: rgba(246, 227, 168, .06);
+    box-shadow: 0 1px 0 0 #f6e3a8, 0 10px 16px -10px rgba(246, 227, 168, .75);
+}
+body[data-theme="tarot"] .field input::placeholder { opacity: .4; }
+
+/* ---- ボタン: 角 2px・濃紺地・細い金枠・広い字間・明朝体。ホバー／フォーカスで淡い金の光沢がすっと乗る ---- */
+body[data-theme="tarot"] .btn-primary,
+body[data-theme="tarot"] .btn-ghost,
+body[data-theme="tarot"] .btn-cta {
+    position: relative; overflow: hidden; border-radius: 2px;
+    border: 1px solid rgba(232, 200, 114, .75); color: #f6e3a8; box-shadow: none; text-shadow: none;
+    background: var(--btn-bg), #0b1030; font-family: var(--font-body); font-weight: 500;
+    letter-spacing: .24em; text-indent: .24em;
+    transition: border-color .3s ease, background-color .3s ease, color .3s ease;
+}
+body[data-theme="tarot"] .btn-ghost { background: rgba(8, 12, 34, .55); border-color: rgba(232, 200, 114, .45); color: #ebd9a0; }
+body[data-theme="tarot"] .btn-primary::before,
+body[data-theme="tarot"] .btn-ghost::before,
+body[data-theme="tarot"] .btn-cta::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+    background: linear-gradient(105deg, transparent 38%, rgba(246, 227, 168, .26) 50%, transparent 62%);
+    transition: transform .75s cubic-bezier(.2, .7, .2, 1);
+}
+body[data-theme="tarot"] .btn-primary:not(:disabled):hover,
+body[data-theme="tarot"] .btn-ghost:not(:disabled):hover,
+body[data-theme="tarot"] .btn-cta:hover,
+body[data-theme="tarot"] .btn-primary:not(:disabled):focus-visible,
+body[data-theme="tarot"] .btn-ghost:not(:disabled):focus-visible,
+body[data-theme="tarot"] .btn-cta:focus-visible { border-color: #f6e3a8; color: #fff3cf; }
+body[data-theme="tarot"] .btn-primary:not(:disabled):hover::before,
+body[data-theme="tarot"] .btn-ghost:not(:disabled):hover::before,
+body[data-theme="tarot"] .btn-cta:hover::before,
+body[data-theme="tarot"] .btn-primary:not(:disabled):focus-visible::before,
+body[data-theme="tarot"] .btn-ghost:not(:disabled):focus-visible::before,
+body[data-theme="tarot"] .btn-cta:focus-visible::before { transform: translateX(130%); }
+/* 押せない状態: 破線・薄い字・禁止カーソル */
+body[data-theme="tarot"] .btn-primary:disabled,
+body[data-theme="tarot"] .btn-ghost:disabled {
+    opacity: 1; cursor: not-allowed; border-style: dashed; border-color: rgba(232, 200, 114, .3);
+    color: rgba(246, 227, 168, .4); background: rgba(8, 12, 34, .5);
+}
+
+/* ---- テーマ切替: 丸ピルをやめ、文字 + 下線のナビ風。選択中（aria-pressed="true"）だけ金の下線と明るい金文字 ---- */
+body[data-theme="tarot"] .chips { gap: 4px 6px; }
+body[data-theme="tarot"] .chip {
+    padding: 0 12px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;
+    color: rgba(243, 236, 217, .62); font-family: var(--font-body); font-weight: 500; letter-spacing: .18em;
+    transition: color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+body[data-theme="tarot"] .chip:hover { color: #f6e3a8; }
+body[data-theme="tarot"] .chip[aria-pressed="true"] {
+    background: transparent; color: #f6e3a8; border-bottom-color: #e8c872; box-shadow: 0 8px 12px -10px rgba(246, 227, 168, .8);
+}
 
 /* ---- 演出 ---- */
 .tr-wrap {
@@ -120,3 +196,31 @@ body[data-theme="tarot"] .rc-rank { color: #f6e3a8; }
 .tr-wrap.is-fast, .tr-wrap.is-fast .tr-card { transition-duration: .35s; }
 .tr-wrap.is-fast .tr-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tr3d-caption { transition: none; } }
+
+/* ---- 待機: 「タップして鑑定結果を見る」（tarot-3d-hold.js）。本物の button。フェードインのあと、ゆっくり明滅 ---- */
+.tr-hold-btn {
+    appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; padding: 10px 18px; min-height: 44px;
+    font-family: var(--font-body); font-size: 15px; letter-spacing: .3em; text-indent: .3em; white-space: nowrap; color: #f6e3a8;
+    text-shadow: 0 0 14px rgba(11, 16, 48, .95), 0 0 8px rgba(246, 227, 168, .35); cursor: pointer;
+    opacity: 0; animation: trHoldIn 1s ease .1s forwards, trHoldBreath 3.4s ease-in-out 1.1s infinite;
+}
+.tr-hold-btn.is-abs { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); z-index: 3; }
+.tr-hold-btn:focus-visible { outline: 2px solid #fff0c4; outline-offset: 4px; border-radius: 2px; box-shadow: 0 0 0 5px rgba(11, 16, 48, .55), 0 0 22px rgba(246, 227, 168, .55); } /* キーボードで操作しても、どこにあるか分かる太さ・明るさ */
+body[data-theme="tarot"] .tr-holding { cursor: pointer; touch-action: manipulation; } /* 待機中だけ。iOS がタップを click にするため（演出エリアと #screen-play に付く） */
+.tr-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .35s ease; }
+@keyframes trHoldIn { to { opacity: .95; } }
+@keyframes trHoldBreath { 0%, 100% { opacity: .95; } 50% { opacity: .38; } }
+/* CSS 版の待機: めくれたカードがふわっと浮遊し、ポインターに合わせて少し傾き、金の光沢が追従する */
+.tr-wrap.is-hold .tr-card { animation: trFloat 4.2s ease-in-out infinite; }
+.tr-card.is-flip.is-hold {
+    transform: perspective(1100px) rotateY(calc(180deg + var(--tr-ry, 0deg))) rotateX(var(--tr-rx, 0deg));
+    transition: transform .35s ease-out;
+}
+.tr-front::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease;
+    background: radial-gradient(circle at calc(50% + var(--tr-sx, 0) * 45%) calc(40% + var(--tr-sy, 0) * 30%), rgba(255, 236, 170, .38), transparent 58%);
+}
+.tr-card.is-hold .tr-front::after { opacity: 1; }
+.tr-wrap.is-leave { opacity: 0; transition-duration: .45s; }
+@media (prefers-reduced-motion: reduce) { .tr-hold-btn { animation: none; opacity: .95; } }
+

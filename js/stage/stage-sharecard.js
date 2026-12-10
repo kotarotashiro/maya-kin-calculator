@@ -1,6 +1,6 @@
 /**
  * Stage Edition: SNSシェア用の結果カード画像（1080x1920）をブラウザ内 Canvas で描く。
- * 公開: StageShareCard = { WIDTH, HEIGHT, draw(ctx, result, opts), render(result, opts), toBlob(canvas), wrapText(ctx, text, maxWidth, maxLines) }
+ * 公開: StageShareCard = { WIDTH, HEIGHT, draw(ctx, result, opts), render(result, opts), toBlob(canvas), wrapText(ctx, text, maxWidth, maxLines), fitMessage(ctx, text, maxWidth, maxLines) }
  *   opts = { themeId, brand }
  * 文字は StageResult の文字だけを fillText で描く（生年月日・details は使わない。HTML にも入れない）。
  * テーマ（背景・枠・飾り・配色・フォント）は stage-sharecard-themes.js。読み込み時に DOM を触らない。
@@ -51,6 +51,35 @@
         while (last.length && w(last.join('') + '…') > maxWidth) last.pop();
         out[limit - 1] = last.join('') + '…';
         return out;
+    }
+
+    /** 「。」「！」「？」で文に分ける。「」『』の中では区切らない */
+    function splitSentences(text) {
+        const out = [];
+        let cur = '', depth = 0;
+        for (const ch of Array.from(String(text))) {
+            cur += ch;
+            if (ch === '「' || ch === '『') depth++;
+            else if ((ch === '」' || ch === '』') && depth > 0) depth--;
+            else if (depth === 0 && '。！？!?'.includes(ch)) { out.push(cur); cur = ''; }
+        }
+        if (cur) out.push(cur);
+        return out;
+    }
+
+    /**
+     * 本文を maxLines 行に収める。溢れるときは文（。！？）の区切りまで減らして途中で切らない。
+     * 1文目すら収まらないときだけ、従来どおり最終行を「…」にする。
+     */
+    function fitMessage(ctx, text, maxWidth, maxLines) {
+        const full = wrapText(ctx, text, maxWidth, 0);
+        if (full.length <= maxLines) return full;
+        const sents = splitSentences(text);
+        for (let n = sents.length - 1; n >= 1; n--) {
+            const lines = wrapText(ctx, sents.slice(0, n).join(''), maxWidth, 0);
+            if (lines.length <= maxLines) return lines;
+        }
+        return wrapText(ctx, text, maxWidth, maxLines);
     }
 
     /** StageResult から、描く文字だけを取り出して安全化する（details は見ない） */
@@ -129,15 +158,23 @@
             add(sh, g * 0.9, (y) => { U.fit(ctx, st, (n) => T.f(T.sub.kind, n, T.sub.w), S.sub, 24, ui.w); ctx.fillStyle = pal.sub; U.text(ctx, st, ui.cx, y + sh / 2, ui.w); });
         }
 
-        ctx.font = T.f('display', S.lead, T.leadW);
-        const leadLines = wrapText(ctx, R.lead, ui.w, 2);
+        // 見出し直下の一言は2行まで。長いときは字を少し小さくして、途中で切らずに収める
+        let ls = S.lead, leadLines;
+        const lmin = Math.round(S.lead * 0.78);
+        for (;;) {
+            ctx.font = T.f('display', ls, T.leadW);
+            leadLines = wrapText(ctx, R.lead, ui.w, 0);
+            if (leadLines.length <= 2 || ls <= lmin) break;
+            ls -= 2;
+        }
+        if (leadLines.length > 2) leadLines = wrapText(ctx, R.lead, ui.w, 2);
         add(leadLines.length * S.leadLH, g, (y) => {
-            ctx.font = T.f('display', S.lead, T.leadW); ctx.fillStyle = pal.lead;
+            ctx.font = T.f('display', ls, T.leadW); ctx.fillStyle = pal.lead;
             leadLines.forEach((s, i) => U.text(ctx, s, ui.cx, y + S.leadLH * (i + 0.5), ui.w));
         });
 
         ctx.font = T.f('body', S.msg, T.msgW);
-        const mw = ui.w - 2 * S.msgPadX, ml = wrapText(ctx, R.message, mw, msgLines);
+        const mw = ui.w - 2 * S.msgPadX, ml = fitMessage(ctx, R.message, mw, msgLines);
         add(ml.length ? ml.length * S.msgLH + 2 * S.msgPadY : 0, g, (y) => {
             T.paintMsgBox(ctx, ui.l, y, ui.w, ml.length * S.msgLH + 2 * S.msgPadY, R, pal);
             U.flat(ctx); ctx.font = T.f('body', S.msg, T.msgW); ctx.fillStyle = pal.msg;
@@ -229,5 +266,5 @@
         });
     }
 
-    root.StageShareCard = { WIDTH: W, HEIGHT: H, draw, render, toBlob, wrapText, _normalize: normalize };
+    root.StageShareCard = { WIDTH: W, HEIGHT: H, draw, render, toBlob, wrapText, fitMessage, splitSentences, _normalize: normalize };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

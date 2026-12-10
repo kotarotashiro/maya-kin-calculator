@@ -11,7 +11,7 @@ STATUS: STAGE3_DONE
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
   2. 占い師納品用の買い切り配布ZIP（`dist/maya-kin-stage-edition-v1.0.zip`）および生成スクリプト（`scripts/build-stage-zip.mjs`）を完成。
   3. 販売・告知用テキスト一式（`docs/LAUNCH_KIT_stage.md`：note有料記事案・ココナラ出品案・SNS告知5本）を作成。
-- **テスト結果**: `npm test`（`tests/*.test.js` 61件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
+- **テスト結果**: `npm test`（`tests/*.test.js` 102件 ＋ `scripts/test-system.js` ＋ `scripts/test-ui.js`）全パス。
 
 ## 2. 占い師向けの使い方（そのまま説明に使える）
 1. 診断ページ一式（このフォルダ）を https で公開する（例: `https://example.com/maya/`）。
@@ -77,7 +77,7 @@ STATUS: STAGE3_DONE
 ## 8. 確認の手順
 ```
 npm test                                   # 全部
-node --test "tests/*.test.js"              # Stage だけ（61件）
+node --test "tests/*.test.js"              # Stage だけ（102件）
 ```
 画面は `python -m http.server` で配信して `http://127.0.0.1:8000/stage.html` と `http://127.0.0.1:8000/embed-builder.html`。
 例: `stage.html?theme=fever&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
@@ -85,11 +85,11 @@ node --test "tests/*.test.js"              # Stage だけ（61件）
 
 ## 9. 星灯りタロットの3D演出（Three.js）
 
-- 構成: `js/stage/themes/tarot.js`（指揮・CSS 版へのフォールバック）／`js/stage/themes/tarot-3d.js`（Three.js の場面・動き・後始末）／`js/stage/themes/tarot-3d-face.js`（表面の絵・光の粒・光沢の筋・画像読み込み。読み込み順は face → 3d → tarot）／`js/stage/assets/tarot-textures.js`（カード画像の Data URI。file:// でも読める）／`js/vendor/three.min.js`（three@0.159.0・MIT。先頭の非推奨警告1文だけ削除。詳細は `js/vendor/THREE_README.txt`）。
-- 流れ（総 4600ms。performance.now 基準）: 降臨 0–1.2s → 溜め 1.2–2.1s → 反転 2.1–3.1s（光輪・星屑は 2.4s）→ 余韻 3.1–4.6s（光沢の筋は 3.55s〜）。`onPhase` で descend / gather / flip / linger / shimmer を通知し、音と字幕は tarot.js が鳴らす。
+- 構成: `js/stage/themes/tarot.js`（指揮・CSS 版へのフォールバック）／`js/stage/themes/tarot-3d.js`（Three.js の場面・動き・後始末）／`js/stage/themes/tarot-3d-face.js`（表面の絵・光の粒・光沢の筋・画像読み込み）／`js/stage/themes/tarot-3d-hold.js`（演出後の「タップして鑑定結果を見る」待ち。読み込み順は face → hold → 3d → tarot）／`js/stage/assets/tarot-textures.js`（カード画像の Data URI。file:// でも読める）／`js/vendor/three.min.js`（three@0.159.0・MIT。先頭の非推奨警告1文だけ削除。詳細は `js/vendor/THREE_README.txt`）。
+- 流れ（総 4600ms。performance.now 基準）: 降臨 0–1.2s → 溜め 1.2–2.1s → 反転 2.1–3.1s（金の光の粒は 2.4s）→ 余韻 3.1–4.6s（光沢の筋は 3.55s〜）。光輪・白いドーナツ状の光は廃止し、金の塵と、反転時のやわらかい金の残光だけにした。4.6s のあとは「待ち」（下記）。`onPhase` で descend / gather / flip / linger / shimmer を通知し、音と字幕は tarot.js が鳴らす。
 - 使えない・失敗したとき: THREE や WebGL が無ければ最初から CSS 版。途中の失敗（文脈喪失など）は `console.warn` を出し、残り時間に収めた CSS 版へ切り替える。スキップ・時間切れは何もせず抜ける。
 - 後始末: 終了・abort・例外のどれでも1回だけ `dispose()`（rAF 停止、resize 解除、Geometry/Material/Texture の dispose、renderer.dispose → forceContextLoss、canvas 除去）。ブラウザで 60 回連続再生して WebGL の警告が出ないことを確認済み。
-- 画像の差し替え: `python scripts/build-tarot-textures.py <裏面> <表面フレーム>`（512×768 の JPEG 品質80、Data URI）。元画像はリポジトリに入れない。表面フレームは明るいアイボリーの紙。文字色は `drawFront` の `INK`（バッジ・飾り線 #9c7322／紋章名 #131a3d／サブタイトル #3b4266）。
+- 画像の差し替え: `python scripts/build-tarot-textures.py <裏面> <表面フレーム> [<夜空の背景>]`（カードは 512×768 の JPEG 品質80。背景は 1280×720・品質92・250KB 以内。`-` を渡すと、今の出力にある画像をそのまま残す）。背景は `StageTarotTextures.bgNight` と CSS 変数 `--tarot-bg-night` になり、`.bg-tarot` が cover/center で使う（変数が無いときは従来のグラデーション）。元画像はリポジトリに入れない。表面フレームは明るいアイボリーの紙。文字色は `drawFront` の `INK`（バッジ・飾り線 #9c7322／紋章名 #131a3d／サブタイトル #3b4266）。
 - 確認の方法: `python -m http.server` で出して stage.html を開く（file:// は内蔵ブラウザで開けない）。THREE を消す（`delete window.THREE`）と CSS 版で最後まで動く。
 - 配布ZIP: `scripts/build-stage-zip.mjs` の INCLUDE_ITEMS に `js/vendor` を追加済み（assets は `js/stage` に含まれる）。
 - 時間と中断: 経過時間は performance.now() 基準で、安全タイマーは play 開始の直後（最初の await より前）に張る（準備が長引いても約 4630ms で終わる）。重い段（renderer 生成・環境マップ・compileAsync）の間に setTimeout(0) を挟み、そのたびに abort を確かめる。compileAsync の確認中に abort されたら、canvas はすぐ外し、Material などの dispose は確認が終わってから（最長500ms）行う。
@@ -97,4 +97,19 @@ node --test "tests/*.test.js"              # Stage だけ（61件）
 - スクロール: 3D の canvas は演出エリアより上下に最大80px大きく置くが、画面（viewport）の外へは出さない（はみ出すとページが伸びて縦スクロールが出るため。`layout()` の ext）。base.css や body の overflow は触っていない。320×568 と 390×844 で、再生中に body.scrollHeight == clientHeight を確認済み。
 - WebGL 判定: 判定用の文脈と renderer の両方に `failIfMajorPerformanceCaveat: true`。ソフトウェア描画の端末は CSS 版になる。
 - embed-builder.html: tarot.js を読むのはテーマ一覧（名前・説明）のためだけで、builder 自体は演出を再生しない（3D の素材も three も読まない。意図どおり）。プレビューは iframe で stage.html を開くので、そこでは3D版も動く。
-- テスト: `tests/stage-tarot3d.test.js`（登録・素材・ZIP・CSS 版の時間配分）／`tests/stage-tarot3d-play.test.js`（偽の THREE・DOM・時計で play() を動かし、abort 各所の後始末・安全タイマー・phase 通知を確認）。
+- 待機（ホールド）の作り: tarot は `holdsForTap: true`。controller は reduced-motion でないときだけ `ctx.holdBegin` を渡し、演出の終わり（4.6秒）にテーマが `holdBegin()` を呼ぶと、controller の打ち切りタイマーが外れる。待機中も `state.running` は true のまま、時間制限は無い。待機の中身（ボタン・入力・後始末）は `StageTarotHold`（tarot-3d-hold.js）が持ち、3D 版・CSS 版で共通。
+  - 進む操作: 実体の `<button>`（タップして鑑定結果を見る。フォーカス済み）、画面のタップ・クリック、Enter・Space → 0.45 秒（`StageTarotHold.LEAVE_MS`。ここ1か所）でフェードアウトして結果へ。スキップ・Escape はすぐ結果へ。音ボタン（`.stage-controls` の中）では進まない。
+  - 進まない操作: 待機に入って 300ms 以内、マウスで 10px 以上ドラッグして離したとき、Ctrl/Cmd/Alt 付き・長押しのリピート・変換中の Enter/Space。
+  - iOS Safari・LINE 内ブラウザ対策: クリック可能でない要素へのタップは click にならないことがあるため、待機中だけ演出エリアと `#screen-play` に `.tr-holding`（cursor:pointer, touch-action:manipulation）を付け、`#screen-play`（無ければ演出エリア）の `pointerup` でも受ける。document の click と二重に来ても `done` フラグで1回だけ進む。終わったらクラスもリスナーも外す。
+  - 時計のずれ（M2）: controller のタイマーは `playTheme` の先頭から、3D の 4600ms は `isSupported()` の確認・準備のあとから数える。そのため待機するテーマだけ打ち切りの上限を `planned + 1200ms`（最大 6000ms）にした（`HOLD_SLACK` / `HOLD_LIMIT_MAX`）。待機に入らないテーマ・低モーションは従来どおり `planned + 300ms`（4.9 秒）。待機に入れないほど遅い端末でも 5.8 秒で結果へ進み、固まらない。
+  - 失敗の扱い: `StageTarotHold.create` が例外を出したら 3D 版は `finish()` して結果へ進む。**待機中に WebGL の文脈が失われたときも、CSS 版へ戻らず結果へ進む（仕様。L4）**。長い待機（30 秒超）は描画を 4 フレームに 1 回へ間引く（勝手には進めない）。
+  - 傾きは最大約 5〜6° でポインタに追従、金の光沢も追従。reduced-motion は待たない（900ms の「診断中…」→ 結果のまま）。他のテーマは `holdsForTap` を持たず影響なし。
+  - レイアウト確認済み: 390x844・320x568・embed（`.play-area` 440px）で、待機ボタンはカードと重ならない（ボタンは演出エリアの下端 1%）。focus-visible は 2px の明るい枠＋光。
+- 見た目（タロット限定）: すべて `body[data-theme="tarot"]` の下。二重罫のパネル、下線だけの入力、角 2px のボタン、文字と下線だけのチップ、`.rc-rank { display:none }`（SR は出さない）。`css/stage/theme-tarot.css` のみ。
+- 加算合成の注意: 透明な WebGL canvas に加算合成すると alpha が a の2乗になり、8bit で 0 に落ちて薄い所が四角・楕円に「切れて」見える。広く薄い残光（glow）は通常合成にしてある。加算合成は小さな塵・火花・光沢の筋だけに使う。
+- テスト: `tests/stage-hold.test.js`（待機の部品・CSS 版・controller・静的検査）／`tests/stage-tarot-flow.test.js`（実の controller + tarot.js + 3D + hold を通しで動かす。低速端末の時計のずれ・スキップ・Escape・部品の例外）／`tests/helpers/tarot-world.js`（偽の THREE・DOM・時計。`makeApp` で通し用の世界も作る）／`tests/stage-tarot3d-play.test.js`／`tests/stage-tarot3d.test.js`（登録・素材・ZIP・CSS 版の時間配分）／`tests/stage-tarot3d-play.test.js`（偽の THREE・DOM・時計で play() を動かし、abort 各所の後始末・安全タイマー・phase 通知を確認）。
+
+## 10. 鑑定文と共有画像の本文（補足）
+
+- `js/stage/stage-maya-copy.js`: 鑑定文（lead と message）を、20の紋章 x 13の音から組み立てる（`StageMayaCopy.build(kin)`）。message は大事な順（紋章の文A → 音の文 → 紋章の文B）に並べてある。
+- `StageShareCard.fitMessage`（stage-sharecard.js）: 共有画像で本文が行数に収まらないとき、後ろの文から外して「。」までの文だけを出す（途中で切らない。1文目すら収まらないときだけ最終行を「…」にする）。

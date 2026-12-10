@@ -1,7 +1,7 @@
 /**
  * Stage Edition: 画面制御（入力 → 演出 → 結果）
  * 演出側から計算エンジンを直接触らない。必ず StageEngines のアダプター経由。
- * 黄金ルール: 演出は5秒以内・スキップ可・低モーション対応・二重再生しない。
+ * 黄金ルール: 自動演出は5秒以内（タロットはその後、タップ待ち）・スキップ可・低モーション対応・二重再生しない。
  */
 (function (root) {
     'use strict';
@@ -13,6 +13,8 @@
     const DEFAULT_THEME = 'tarot';
     const DEFAULT_ENGINE = 'maya';
     const REDUCED_MS = 900;
+    const HOLD_SLACK = 1200;     // 待機するテーマの打ち切りの余裕（ms）
+    const HOLD_LIMIT_MAX = 6000; // その上限（ms）
 
     const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null, config: null };
     const embedUI = () => root.StageEmbedUI || null;
@@ -63,7 +65,13 @@
         return ids[(ids.indexOf(state.themeId) + 1) % ids.length];
     }
 
-    /** 演出を再生（結果表示の直前まで）。スキップ・時間超過・低モーションを一括管理。 */
+    /**
+     * 演出を再生（結果表示の直前まで）。スキップ・時間超過・低モーションを一括管理。
+     * 待機（任意）: theme.holdsForTap のテーマには ctx.holdBegin を渡す（低モーション設定のときは渡さない）。
+     * テーマが自動演出を終えて「タップで結果へ」の待ちに入るとき holdBegin() を呼ぶと、5秒の打ち切りタイマーを外す
+     * （タイマーは自動演出の部分だけに効く）。待機の中身（タップ・キー入力・後始末）はテーマ側。
+     * 待機中も state.running は true のまま。スキップ・Escape は abort で今まで通り即座に結果へ。
+     */
     async function playTheme(theme, result) {
         const ac = new AbortController();
         state.abort = ac;
@@ -85,8 +93,13 @@
                 play: (n, o) => (signal.aborted ? false : root.StageAudio.play(n, o))
             };
             const planned = isReduced ? REDUCED_MS : root.StageThemes.durationOf(theme, result);
-            const limit = Math.min(root.StageThemes.MAX_DURATION, planned + 300); // 5秒を超えさせない
+            // 5秒を超えさせない。ただし待機するテーマは、テーマ側が時間を数え始める時刻（isSupported の確認・準備のあと）が
+            // こちらより遅れるぶんの余裕（+1200ms。全体で6秒まで）を持たせる。余裕が無いと低速な端末で待機に入る前に打ち切られる
+            const limit = (theme.holdsForTap && !isReduced)
+                ? Math.min(HOLD_LIMIT_MAX, planned + HOLD_SLACK)
+                : Math.min(root.StageThemes.MAX_DURATION, planned + 300);
             timer = setTimeout(() => ac.abort(), limit);
+            const holdBegin = () => { clearTimeout(timer); timer = null; };
             const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
 
             if (isReduced) {
@@ -95,6 +108,7 @@
                 await Promise.race([E.sleep(REDUCED_MS, signal), aborted]);
             } else {
                 const ctx = { stageEl, result, audio, effects: E, fx, canvas: UI.$('fx-canvas'), signal, reduced: false };
+                if (theme.holdsForTap) ctx.holdBegin = holdBegin;
                 await Promise.race([theme.play(ctx), aborted]);
             }
         } catch (err) {

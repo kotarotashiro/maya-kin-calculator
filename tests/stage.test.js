@@ -17,7 +17,7 @@ const DATA = [
     'data/kin-table-2030-2065.js', 'data/kin-quotes-260.js', 'data/kin-descriptions.js', 'js/maya-calculator.js'
 ];
 const STAGE = [
-    'js/stage/stage-contract.js', 'js/stage/adapter-maya.js', 'js/stage/stage-audio.js', 'js/stage/stage-sounds.js',
+    'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js', 'js/stage/stage-audio.js', 'js/stage/stage-sounds.js',
     'js/stage/stage-effects.js', 'js/stage/themes/tarot.js', 'js/stage/themes/wamodern.js',
     'js/stage/themes/pop.js', 'js/stage/themes/fever.js'
 ];

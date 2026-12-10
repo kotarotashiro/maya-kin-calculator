@@ -15,7 +15,7 @@ const FILES = [
     'data/kin-table-1910-1929.js', 'data/kin-table-1930-1949.js', 'data/kin-table-1950-1969.js',
     'data/kin-table-1970-1989.js', 'data/kin-table-1990-2009.js', 'data/kin-table-2010-2029.js',
     'data/kin-table-2030-2065.js', 'data/kin-quotes-260.js', 'data/kin-descriptions.js', 'js/maya-calculator.js',
-    'js/stage/stage-contract.js', 'js/stage/adapter-maya.js',
+    'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js',
     'js/stage/stage-sharecard-themes.js', 'js/stage/stage-sharecard.js', 'js/stage/stage-share-ui.js'
 ];
 // 読み込み時に DOM を触らないこと（document が無い Node で読み込める）
@@ -362,4 +362,39 @@ test('l) 新規ファイルの検査: 500行以内・DOM/外部接続/乱数/禁
     const themes = fs.readFileSync(path.join(ROOT, js[0]), 'utf8') + fs.readFileSync(path.join(ROOT, js[1]), 'utf8');
     assert.equal((themes.match(/\.fillText\(/g) || []).length, 1, 'fillText は共通の U.text 経由の1か所だけ（maxWidth を必ず渡す）');
     assert.equal((themes.match(/\.strokeText\(/g) || []).length, 1, 'strokeText も U.stext 経由の1か所だけ');
+});
+
+test('m) 本文と見出し直下の一言が途中で切れない: 溢れるときは「。」までの文だけを出す（4テーマ x 全260KIN）', () => {
+    // fitMessage: 1行8字・最大3行のとき、収まる文までで止める
+    const f = fakeCtx();
+    f.ctx.font = '10px x';
+    const fit = (text, w, n) => StageShareCard.fitMessage(f.ctx, text, w, n);
+    assert.deepEqual(fit('あいうえお。かきくけこ。', 80, 3), ['あいうえお。かき', 'くけこ。']);   // 全部収まる
+    assert.deepEqual(fit('あいうえお。かきくけこさしすせそ。', 80, 2), ['あいうえお。']);      // 2文目は入らない → 1文目だけ
+    const lone = fit('あいうえおかきくけこさしすせそたちつてと。', 80, 2);                    // 1文目すら入らない → 従来どおり「…」
+    assert.equal(lone.length, 2);
+    assert.ok(lone[1].endsWith('…'));
+    // 文の区切り: 「」の中の「。」では切らず、「！」「？」で終わる文も区切りにする
+    const split = (t) => StageShareCard.splitSentences(t);
+    assert.deepEqual(split('彼は「行く。」と言いました。次です。'), ['彼は「行く。」と言いました。', '次です。']);
+    assert.deepEqual(split('すごい！本当ですか？はい。'), ['すごい！', '本当ですか？', 'はい。']);
+    assert.deepEqual(split('「なぜ？」と考えます。続き'), ['「なぜ？」と考えます。', '続き']);
+    assert.deepEqual(fit('あいうえお！かきくけこ！', 80, 1), ['あいうえお！']);                   // ！で終わる文も区切り
+    const inBracket = fit('あ「いう。えお」かきくけこ。', 80, 1);                                   // 「」の中の。では区切らない → 1文目すら入らず「…」
+    assert.equal(inBracket.length, 1);
+    assert.ok(inBracket[0].endsWith('…') && !inBracket[0].includes('あ「いう。」'));
+    assert.deepEqual(fit('あ「いう。えお」か。きくけこ。', 120, 1), ['あ「いう。えお」か。']);   // 「」を閉じた「。」で切る
+    // 4テーマ x 全260KIN: 「…」で切れた行が無く、本文は「。」で終わる
+    for (const themeId of THEMES) {
+        for (const { r } of ALL.values()) {
+            const texts = drawFake(r, { themeId }).fills().map((t) => t.text);
+            assert.ok(!texts.some((t) => t.endsWith('…')), `${themeId} KIN ${r.key}: 「…」で切れている`);
+            let acc = '';
+            for (const t of texts.slice(texts.findIndex((x) => x.length > 5 && r.message.startsWith(x)))) {
+                if (r.message.startsWith(acc + t)) acc += t; else break;
+            }
+            assert.ok(acc.endsWith('。'), `${themeId} KIN ${r.key}: 本文が文の途中で終わっている "${acc}"`);
+            assert.ok(texts.join('').includes(r.lead), `${themeId} KIN ${r.key}: 見出し直下の一言が欠けている`);
+        }
+    }
 });

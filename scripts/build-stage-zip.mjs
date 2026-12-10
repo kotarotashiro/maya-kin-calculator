@@ -103,15 +103,25 @@ writeFileSync(join(STAGE_DIR, "README_導入ガイド.txt"), GUIDE_TEXT, "utf8")
 if (existsSync(OUT_ZIP)) rmSync(OUT_ZIP, { force: true });
 
 if (process.platform === "win32") {
-  execFileSync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `$ErrorActionPreference = 'Stop'; Compress-Archive -Path "${STAGE_DIR}\\*" -DestinationPath "${OUT_ZIP}" -Force`,
-    ],
-    { stdio: "inherit" },
-  );
+  // Compress-Archive occasionally fails when freshly copied files are still locked (e.g. by antivirus): retry a few times
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          `$ErrorActionPreference = 'Stop'; Start-Sleep -Milliseconds ${attempt === 1 ? 0 : 1500}; Compress-Archive -Path "${STAGE_DIR}\\*" -DestinationPath "${OUT_ZIP}" -Force`,
+        ],
+        { stdio: "inherit" },
+      );
+      break;
+    } catch (err) {
+      if (existsSync(OUT_ZIP)) rmSync(OUT_ZIP, { force: true });
+      if (attempt >= 3) { rmSync(STAGE_DIR, { recursive: true, force: true }); throw err; }
+      console.warn(`Compress-Archive failed (attempt ${attempt}); retrying...`);
+    }
+  }
 } else {
   execFileSync("zip", ["-r", OUT_ZIP, "."], { cwd: STAGE_DIR, stdio: "inherit" });
 }

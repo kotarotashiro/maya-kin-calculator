@@ -117,8 +117,43 @@ test('e) tarot-textures.js: back/front は JPEG の Data URI で、正しい bas
     assert.ok(total < 400 * 1024, '合計 ' + total);
 });
 
+test('e2) tarot-textures.js: bgNight は幅1280の横長 JPEG（base64 で250KB以内）。document があれば CSS変数 --tarot-bg-night に入れ、無ければ何もしない', () => {
+    const T = StageTarotTextures;
+    assert.equal(T.bgWidth, 1280);
+    assert.equal(T.bgHeight, 720);
+    assert.ok(T.bgNight.startsWith('data:image/jpeg;base64,') && T.bgNight.length <= 250 * 1024, 'bgNight ' + T.bgNight.length);
+    const buf = Buffer.from(T.bgNight.slice('data:image/jpeg;base64,'.length), 'base64');
+    assert.equal(buf[0], 0xff); assert.equal(buf[1], 0xd8);
+    // JPEG の SOF から大きさを読む（幅1280・高さ720）
+    let i = 2, w = 0, h = 0;
+    while (i < buf.length) {
+        if (buf[i] !== 0xff) { i++; continue; }
+        const m = buf[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { h = buf.readUInt16BE(i + 5); w = buf.readUInt16BE(i + 7); break; }
+        i += 2 + buf.readUInt16BE(i + 2);
+    }
+    assert.deepEqual([w, h], [1280, 720]);
+    const props = {};
+    const sb = { globalThis: null, document: { documentElement: { style: { setProperty: (k, v) => { props[k] = v; } } } } };
+    sb.globalThis = sb;
+    vm.runInNewContext(read('js/stage/assets/tarot-textures.js'), sb);
+    assert.ok(props['--tarot-bg-night'].startsWith('url("data:image/jpeg;base64,') && props['--tarot-bg-night'].endsWith('")'));
+    assert.ok(sb.StageTarotTextures.bgNight);
+    assert.match(read('css/stage/theme-tarot.css'), /var\(--tarot-bg-night/);
+});
+
+test('f2) 3D の飾りは金粉と残光だけ: リング・ドーナツ（明るい輪の帯）が無く、粒は金系だけ', () => {
+    const src = read('js/stage/themes/tarot-3d.js');
+    assert.equal(/TorusGeometry|RingGeometry|ringMat|ringAlpha/.test(src), false, 'リングが残っている');
+    assert.equal(/0\.64/.test(src), false, '残光のグラデーションに輪の帯（0.64）が残っている');
+    const pal = /const PALETTE = \[([^\]]*)\]/.exec(src)[1];
+    assert.equal(/c9b2ff|a9c4ff|fff7df/i.test(pal), false, '白・青紫の粒は使わない');
+    const sizes = [...src.matchAll(/makeDust\((?:small \? (\d+) : (\d+))/g)].map((m) => Math.max(+m[1], +m[2]));
+    assert.ok(sizes.length === 2 && sizes.every((n) => n <= 160), '粒の数は控えめ: ' + sizes);
+});
+
 test('f) tarot-3d.js に後始末の呼び出しが入っている（書き忘れ防止）', () => {
-    const src = read('js/stage/themes/tarot-3d.js') + read('js/stage/themes/tarot-3d-face.js');
+    const src = read('js/stage/themes/tarot-3d.js') + read('js/stage/themes/tarot-3d-face.js') + read('js/stage/themes/tarot-3d-hold.js');
     ['.dispose()', 'forceContextLoss', 'cancelAnimationFrame', 'removeEventListener', 'webglcontextlost', 'WEBGL_lose_context', 'traverse'].forEach((w) => {
         assert.ok(src.includes(w), '見つからない: ' + w);
     });
@@ -151,7 +186,7 @@ test('h) stage.html: three・素材は defer、tarot-3d は tarot.js の前、�
 });
 
 test('i) 自分が書いたファイルは500行以内', () => {
-    ['js/stage/themes/tarot.js', 'js/stage/themes/tarot-3d.js', 'js/stage/themes/tarot-3d-face.js', 'tests/stage-tarot3d-play.test.js', 'js/stage/assets/tarot-textures.js', 'css/stage/theme-tarot.css',
+    ['js/stage/themes/tarot.js', 'js/stage/themes/tarot-3d.js', 'js/stage/themes/tarot-3d-face.js', 'js/stage/themes/tarot-3d-hold.js', 'tests/stage-tarot3d-play.test.js', 'tests/stage-hold.test.js', 'tests/helpers/tarot-world.js', 'js/stage/assets/tarot-textures.js', 'css/stage/theme-tarot.css',
         'scripts/build-tarot-textures.py', 'tests/stage-tarot3d.test.js'].forEach((f) => {
         const n = read(f).split('\n').length;
         assert.ok(n <= 500, `${f} が ${n} 行`);

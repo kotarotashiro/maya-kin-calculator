@@ -1,6 +1,7 @@
 /**
  * Stage Edition: マヤ暦アダプター
  * 既存の calculateKin / KIN_DESCRIPTIONS / KIN_QUOTES_260 / isGapKin を「呼ぶだけ」。
+ * lead と message は stage-maya-copy.js（StageMayaCopy）の自然な鑑定文。無いときは従来の quote。
  * 演出側はこのファイルを経由した StageResult しか見ない。
  */
 (function (root) {
@@ -59,6 +60,13 @@
         const quote = KIN_QUOTES_260[kin];
         if (!desc || !quote) throw new Error('KIN ' + kin + ' のデータが見つかりません。');
 
+        // lead と message は自然な日本語の鑑定文を使う。無い・失敗したときは従来の quote に戻す
+        let copy = null;
+        try {
+            copy = root.StageMayaCopy ? root.StageMayaCopy.build(kin, { seal: desc.sealDetail.id, tone: desc.tone }) : null;
+        } catch (e) { copy = null; }
+        const okCopy = !!(copy && typeof copy.lead === 'string' && copy.lead && typeof copy.message === 'string' && copy.message);
+
         const toneName = String(desc.toneDetail.name).replace(/（.*?）/g, '');
         const guide = desc.guideKin || {};
         const details = [
@@ -75,8 +83,8 @@
             badge: 'KIN ' + kin,
             title: String(desc.name),
             subtitle: toneName,
-            lead: String(quote.title),
-            message: String(quote.quote),
+            lead: okCopy ? copy.lead : String(quote.title),
+            message: okCopy ? copy.message : String(quote.quote),
             keywords: (desc.sealDetail.keywords || []).slice(0, 5).map(String),
             accent: String(desc.colorAttr.colorCode),
             rarity: buildRarity(kin, desc),

@@ -3,6 +3,9 @@
  * 指揮とフォールバックは tarot.js。ここは「3Dで流す」ことだけを受け持つ。
  * カードの絵づくりは tarot-3d-face.js（StageTarotFace）。読み込み時に THREE も DOM も触らない（isSupported / play の中でだけ触る）。
  * 総時間 4600ms は performance.now() 基準（フレームが落ちても終わる時刻は変わらない）。
+ * 飾りは2つだけ: 金粉（奥の細かい粒＋手前のやわらかい大粒）と、反転の瞬間に背後へ広がる金色の残光。
+ * opts.onHold が渡されたときは、4600ms で閉じずに「タップして鑑定結果を見る」の待機に入る（tarot-3d-hold.js）。
+ * 待機中もカードは静かに浮遊し、ポインターに合わせてごくわずかに傾く。抜けるときは 450ms でフェードアウト。
  */
 (function (root) {
     'use strict';
@@ -12,7 +15,9 @@
     const CARD_W = 2.0, CARD_H = 3.0, CARD_D = 0.045;
     const FIT_H = 0.72, FIT_W = 0.78; // 演出エリアに対するカードの高さ・幅の割合の上限
     const FOV = 38;
-    const PALETTE = [0xf6e3a8, 0xe8c872, 0xfff7df, 0xc9b2ff, 0xa9c4ff];
+    const PALETTE = [0xf6e3a8, 0xe8c872, 0xd9b25f, 0xfff0c4, 0xf1d489]; // 金系だけ
+    const TILT_MAX = 0.095; // 待機中の傾きの最大（ラジアン。約5.4度）
+    const IDLE_S = 30;      // 待機がこれより長く続いたら、描画を間引く（4フレームに1回。勝手には進めない）
 
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     const c01 = (v) => clamp(v, 0, 1);
@@ -90,6 +95,26 @@
             const startedAt = performance.now(); // 経過時間はずっとこれ基準（準備に使った時間も差し引かれる）
             const tick = () => new Promise((r) => setTimeout(r, 0)); // 重い段の間に挟む。入力（スキップ）を受け付けるため
             let renderer = null, scene = null, camera = null, raf = 0, safety = 0, disposed = false, settled = false, canvas = null, compiling = null;
+            // 待機（タップして結果へ）。onHold があるときだけ。無ければ従来どおり 4600ms で終わる
+            const wantHold = typeof opts.onHold === 'function' && !!root.StageTarotHold;
+            let holding = false, holdCtl = null, holdT0 = 0, leaveTimer = 0;
+            const tilt = { x: 0, y: 0 }, tiltS = { x: 0, y: 0 }; // 目標の傾き / なめらかに追従した傾き（-1〜1）
+
+            function beginHold() {
+                if (holding || settled || disposed) return;
+                holding = true;
+                holdT0 = (performance.now() - startedAt) / 1000;
+                try { opts.onHold(); } catch (e) { /* 通知の失敗で止めない */ }
+                try {
+                    holdCtl = root.StageTarotHold.create({ container: stageEl, signal, onTilt: (x, y) => { tilt.x = x; tilt.y = y; } });
+                    holdCtl.promise.then((how) => { if (how !== 'abort' && !settled) leave(); });
+                } catch (e) { finish(); } // 待機の部品が作れなければ、固まらずに結果へ進む（onHold は通知済みで、5秒の打ち切りは外れている）
+            }
+            function leave() { // カードをふわっと消してから終わる
+                const ms = root.StageTarotHold.LEAVE_MS;
+                if (canvas) { canvas.style.transition = 'opacity ' + ms + 'ms ease'; canvas.style.opacity = '0'; }
+                leaveTimer = setTimeout(() => finish(), ms);
+            }
 
             function onResize() {
                 if (disposed || !renderer) return;
@@ -100,7 +125,8 @@
                 if (disposed) return;
                 disposed = true;
                 if (raf) root.cancelAnimationFrame(raf);
-                clearTimeout(safety);
+                clearTimeout(safety); clearTimeout(leaveTimer);
+                if (holdCtl) holdCtl.dispose();
                 root.removeEventListener('resize', onResize);
                 root.removeEventListener('orientationchange', onResize);
                 signal.removeEventListener('abort', onAbort);
@@ -133,7 +159,8 @@
             if (signal.aborted) { finish(abortError()); return; }
             signal.addEventListener('abort', onAbort, { once: true });
             // 保険: 最初の await より前に張る。準備が長引いても、rAF が止まっても、約 DURATION で終わらせる
-            safety = setTimeout(() => finish(), Math.max(0, DURATION + 30 - (performance.now() - startedAt)));
+            // （待機ありのときは、場面ができていれば終わらせずに待機へ。できていなければ従来どおり終わる）
+            safety = setTimeout(() => { if (wantHold && renderer && scene) beginHold(); else finish(); }, Math.max(0, DURATION + 30 - (performance.now() - startedAt)));
 
             (async () => {
                 // 裏面の画像だけ待ってすぐ始める。表面は裏で作り、反転までに差し替える
@@ -213,51 +240,67 @@
                 streak.rotation.y = Math.PI;
                 card.add(streak);
 
-                // 背後の幾何学リング
-                const ringMat = (o) => new THREE.MeshBasicMaterial({ color: 0xe8c872, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, ...(o || {}) });
-                const rings = [
-                    new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.012, 6, 160), ringMat()),
-                    new THREE.Mesh(new THREE.RingGeometry(3.0, 3.03, 160, 1, 0, Math.PI * 1.35), ringMat()),
-                    new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.01, 6, 160), ringMat({ color: 0xc9b2ff }))
-                ];
-                rings.forEach((m, i) => { m.position.z = -1.3 - i * 0.4; m.rotation.x = 0.9 - i * 0.35; m.rotation.y = 0.25 * (i - 1); scene.add(m); });
-                const ringAlpha = [0.3, 0.22, 0.16];
-
-                // ---- 星空の粒（奥から手前まで。吸い込み→はじける） ----
+                // ---- 金粉（奥の細かい粒 + 手前のやわらかい大粒）。ゆっくり漂い、溜めの間だけ中心へ少し寄る ----
                 const small = (doc.documentElement.clientWidth || 400) < 520 || (root.navigator && root.navigator.hardwareConcurrency <= 4);
-                const N = small ? 460 : 880;
-                const dotTex = F.glowTexture([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,.75)'], [0.6, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']], flat);
-                const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-                const base = [];
+                const dotTex = F.glowTexture([[0, 'rgba(255,240,200,1)'], [0.3, 'rgba(255,224,150,.6)'], [0.65, 'rgba(255,214,130,.1)'], [1, 'rgba(255,214,130,0)']], flat);
                 const pal = PALETTE.map((h) => new THREE.Color(h));
-                for (let i = 0; i < N; i++) base.push({ nx: rand(-1.15, 1.15), ny: rand(-1.1, 1.1), z: rand(-14, 2), s: Math.random(), c: pal[(Math.random() * pal.length) | 0] });
-                const fieldGeo = new THREE.BufferGeometry();
-                fieldGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-                fieldGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-                const field = new THREE.Points(fieldGeo, new THREE.PointsMaterial({ size: 0.16, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-                field.frustumCulled = false; field.renderOrder = 2;
-                scene.add(field);
+                function makeDust(n, zMin, zMax, size, opacity, outward) {
+                    const items = [];
+                    for (let i = 0; i < n; i++) {
+                        // 手前の大粒はカードの真ん中を避け、周りに散らす（結果の文字に重ならないように）
+                        const side = outward && Math.random() < 0.75 ? (Math.random() < 0.5 ? -1 : 1) * rand(0.55, 1.1) : rand(-1.1, 1.1);
+                        items.push({ nx: side, ny: rand(-1.05, 1.05), z: rand(zMin, zMax), s: Math.random(), ph: rand(0, 6.28), b: 0.25 + 0.75 * Math.pow(Math.random(), 1.4), c: pal[(Math.random() * pal.length) | 0] });
+                    }
+                    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+                    const geo = new THREE.BufferGeometry();
+                    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: dotTex, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+                    pts.frustumCulled = false; pts.renderOrder = 2;
+                    scene.add(pts);
+                    return { items, pos, col, geo, n };
+                }
+                const dustFar = makeDust(small ? 70 : 130, -13, -2, 0.1, 1, false);
+                const dustNear = makeDust(small ? 10 : 18, 0.6, 2.2, 0.26, 0.5, true);
+                function stepDust(L, t, G, fade, tanA) {
+                    for (let i = 0; i < L.n; i++) {
+                        const q = L.items[i], dist = camDist - q.z, pull = 1 - 0.2 * G;
+                        L.pos[i * 3] = (q.nx * dist * tanA + Math.sin(t * (0.1 + q.s * 0.12) + q.ph) * 0.35) * pull;
+                        L.pos[i * 3 + 1] = (q.ny * dist * tanH + Math.sin(t * (0.08 + q.s * 0.1) + q.ph * 1.7) * 0.28) * pull;
+                        L.pos[i * 3 + 2] = q.z;
+                        const k = q.b * (0.55 + 0.45 * Math.sin(t * (0.8 + q.s * 1.6) + q.ph * 3)) * (1 + 0.6 * c01(G)) * fade;
+                        L.col[i * 3] = q.c.r * k; L.col[i * 3 + 1] = q.c.g * k; L.col[i * 3 + 2] = q.c.b * k;
+                    }
+                    L.geo.attributes.position.needsUpdate = true;
+                    L.geo.attributes.color.needsUpdate = true;
+                }
 
-                const NB = 170;
+                // 反転の瞬間のごく控えめな金の火花
+                const NB = small ? 26 : 40;
                 const bpos = new Float32Array(NB * 3), bcol = new Float32Array(NB * 3), bvel = [];
                 for (let i = 0; i < NB; i++) {
-                    const a = rand(0, Math.PI * 2), sp = rand(2.5, 9);
-                    bvel.push([Math.cos(a) * sp, Math.sin(a) * sp, rand(-1, 2)]);
+                    const a = rand(0, Math.PI * 2), sp = rand(1.5, 6);
+                    bvel.push([Math.cos(a) * sp, Math.sin(a) * sp, rand(-0.5, 1.2)]);
                     const c = pal[(Math.random() * pal.length) | 0]; bcol.set([c.r, c.g, c.b], i * 3);
                 }
                 const burstGeo = new THREE.BufferGeometry();
                 burstGeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3));
                 burstGeo.setAttribute('color', new THREE.BufferAttribute(bcol, 3));
-                const burst = new THREE.Points(burstGeo, new THREE.PointsMaterial({ size: 0.19, map: dotTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+                const burst = new THREE.Points(burstGeo, new THREE.PointsMaterial({ size: 0.12, map: dotTex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
                 burst.frustumCulled = false; burst.renderOrder = 3;
                 scene.add(burst);
 
-                const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-                    map: F.glowTexture([[0, 'rgba(255,244,214,.95)'], [0.2, 'rgba(255,226,150,.5)'], [0.5, 'rgba(246,200,110,.1)'], [0.64, 'rgba(255,232,165,.6)'], [0.76, 'rgba(255,232,165,0)'], [1, 'rgba(255,232,165,0)']], flat),
-                    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0
+                // 反転の瞬間だけ、カードの背後にふわっと広がる金色の残光。中心から外へ単調に消える（輪の形にならない）。
+                // 大きさは見えている範囲の内側に収める（canvas の端で切れない）
+                // 濃さは中心から外へ (1-r²)^2.5 でなめらかに 0 へ（縁に向かって傾きが滑らかに消えるので、輪郭も明るい帯もできない）
+                const glowStops = Array.from({ length: 21 }, (_, i) => { const r = i / 20; return [r, 'rgba(255,200,100,' + Math.pow(1 - r * r, 2.5).toFixed(3) + ')']; });
+                const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: F.glowTexture(glowStops, flat), toneMapped: false, // 色を金のまま保つ（灰色っぽくならない）
+                    // 加算ではなく通常の合成: 加算だと canvas の alpha が a の2乗になり、薄い所が 8bit で 0 に落ちて、輪郭がくっきり「切れて」見える
+                    transparent: true, depthWrite: false, opacity: 0
                 }));
-                halo.position.z = -0.25; halo.renderOrder = 1;
-                scene.add(halo);
+                glow.position.z = -0.25; glow.renderOrder = 1;
+                scene.add(glow);
                 await tick();
                 if (settled) return;
                 // 反転の瞬間に初めて出るものも先にコンパイルしておく（ここでは全部 visible）。待っている間も入力を受け付ける
@@ -294,6 +337,9 @@
                     const g = inOutCubic((t - T.gather) / (T.flip - T.gather));
                     const p = c01((t - T.flip) / (T.linger - T.flip));
                     const l = Math.max(0, t - T.linger);
+                    // 待機中: ポインターへの傾き（なめらかに追従）と、呼吸するような微浮遊。kh は待機に入ってからの立ち上がり
+                    const kh = holding ? c01((t - holdT0) / 0.8) : 0;
+                    if (holding) { const a = Math.min(1, dt * 4.5); tiltS.x += (tilt.x - tiltS.x) * a; tiltS.y += (tilt.y - tiltS.y) * a; }
                     const ryA = -0.36 + 0.04 * Math.sin(Math.min(t, T.gather) * 1.3);
                     let px = 0, py = Math.sin(t * 1.5) * 0.07 * (1 - c01(l)), pz = -5.5 * (1 - d) - 0.5 * g;
                     let rx = -0.2 * (1 - g) - 0.05 * g, ry = lerp(ryA, -0.1, g), rz = 0.1 * (1 - g);
@@ -306,6 +352,7 @@
                         pz = lerp(-0.5, 0, outCubic(p));
                     }
                     if (l > 0) { const k = c01(l / 0.5); ry = Math.PI + Math.sin(l * 2.4) * 0.045 * k; rx = Math.sin(l * 1.9) * 0.02 * k; rz = 0; pz = Math.sin(l * 2.2) * 0.05 * k; }
+                    if (holding) { py += Math.sin(t * 1.1) * 0.065 * kh; ry += tiltS.x * TILT_MAX * kh; rx += tiltS.y * TILT_MAX * kh; }
                     pivot.position.set(px, py, pz);
                     pivot.rotation.set(rx, ry, rz);
                     pivot.scale.setScalar(1 + (l > 0 ? Math.sin(l * 2.2) * 0.006 : 0));
@@ -314,56 +361,58 @@
                     camera.lookAt(0, 0, 0);
                     // 光
                     const flash = Math.max(0, 1 - Math.abs(t - 2.55) / 0.45);
-                    gold.position.set(Math.sin(t * 1.9) * 2.4, 0.2 + Math.cos(t * 1.4) * 1.6, 2.4);
+                    gold.position.set(
+                        Math.sin(t * 1.9) * 2.4 * (1 - kh) + tiltS.x * 2.6 * kh,
+                        (0.2 + Math.cos(t * 1.4) * 1.6) * (1 - kh) + (0.4 - tiltS.y * 2) * kh, 2.4);
                     gold.intensity = 38 * (1 + 1.6 * flash);
-                    // リング
-                    rings.forEach((m, i) => {
-                        m.rotation.z += dt * (i % 2 ? -0.22 : 0.17);
-                        m.material.opacity = ringAlpha[i] * smooth(t / 0.9) * (1 - 0.5 * flash);
-                    });
-                    // 星空: 吸い込み(G:0→1) → はじけ戻る(G:1→-0.12)
+                    // 金粉: 吸い込み(G:0→1) → 戻る(G:1→-0.12)。待機中も t は進み続けるので、ゆっくり漂い続ける
                     const G = t < T.burst ? inOutCubic((t - T.gather) / (T.flip - T.gather)) : lerp(1, -0.12, outCubic((t - T.burst) / 0.55));
                     const tanA = tanH * aspect;
-                    for (let i = 0; i < N; i++) {
-                        const q = base[i], dist = camDist - q.z;
-                        const x0 = q.nx * dist * tanA, y0 = q.ny * dist * tanH;
-                        const pp = clamp(G * 1.35 - q.s * 0.35, -0.2, 1);
-                        const r = Math.hypot(x0, y0) * (1 - 0.94 * pp);
-                        const th = Math.atan2(y0, x0) + t * 0.05 + pp * (2.6 + q.s * 2);
-                        pos[i * 3] = r * Math.cos(th);
-                        pos[i * 3 + 1] = r * Math.sin(th) + Math.sin(t * 0.4 + q.s * 6) * 0.05;
-                        pos[i * 3 + 2] = lerp(q.z, -0.7, c01(pp)); // カードの裏へ吸い込まれて消える
-                        const k = (0.6 + 0.4 * Math.sin(t * (2 + q.s * 3) + q.s * 40)) * (1 - 0.85 * Math.pow(c01(pp), 2)) * fade;
-                        col[i * 3] = q.c.r * k; col[i * 3 + 1] = q.c.g * k; col[i * 3 + 2] = q.c.b * k;
-                    }
-                    fieldGeo.attributes.position.needsUpdate = true;
-                    fieldGeo.attributes.color.needsUpdate = true;
-                    // 反転の瞬間の星屑・光輪
+                    stepDust(dustFar, t, G, fade, tanA);
+                    stepDust(dustNear, t, G, fade, tanA);
+                    // 反転の瞬間の火花と残光
                     const ba = t - T.burst;
-                    burst.visible = halo.visible = ba > 0 && ba < 1.6;
+                    burst.visible = ba > 0 && ba < 1.4;
                     if (burst.visible) {
                         const e = (1 - Math.exp(-2.2 * ba)) / 2.2;
                         for (let i = 0; i < NB; i++) { bpos[i * 3] = bvel[i][0] * e; bpos[i * 3 + 1] = bvel[i][1] * e; bpos[i * 3 + 2] = 0.2 + bvel[i][2] * e; }
                         burstGeo.attributes.position.needsUpdate = true;
-                        burst.material.opacity = Math.pow(c01(1 - ba / 1.5), 1.4);
-                        halo.scale.setScalar(lerp(2.5, 10, outCubic(ba / 0.95)));
-                        halo.material.opacity = Math.pow(c01(1 - ba / 0.95), 1.5);
+                        burst.material.opacity = 0.8 * Math.pow(c01(1 - ba / 1.3), 1.4);
+                    }
+                    glow.visible = ba > 0 && ba < 2.3;
+                    if (glow.visible) {
+                        const k = outCubic(ba / 1.1);
+                        const dz = Math.max(0.5, camera.position.z + 0.25); // カメラから残光までの距離
+                        const visH = 2 * tanH * dz, visW = visH * aspect;   // その奥行きで見えている範囲
+                        const sc = lerp(0.62, 1, k);
+                        // カードの周りに広がるが、見えている範囲の 94% を越えない（端で消えきるので切れない）
+                        glow.scale.set(Math.min(0.94 * visW, CARD_W * 2.3 * sc), Math.min(0.94 * visH, CARD_H * 1.9 * sc), 1);
+                        glow.material.opacity = 1.0 * smooth(ba / 0.12) * Math.pow(c01(1 - (ba - 0.12) / 2.1), 1.6);
                     }
                     // 光沢の筋（余韻の終盤に1回）
                     const s = c01((t - T.shimmer) / 0.8);
-                    streakTex.offset.x = 0.8 - 1.6 * s;
-                    streak.material.opacity = (t >= T.shimmer && s < 1) ? 0.5 * Math.sin(Math.PI * s) : 0;
+                    if (holding) { // 待機中: 金の光沢がポインターに追従する（静かなときは、ゆっくり行き来する）
+                        streakTex.offset.x = Math.max(-0.7, Math.min(0.7, -tiltS.x * 0.5 + 0.25 * Math.sin(t * 0.45)));
+                        streak.material.opacity = kh * (0.14 + 0.32 * Math.min(1, Math.hypot(tiltS.x, tiltS.y)));
+                    } else {
+                        streakTex.offset.x = 0.8 - 1.6 * s;
+                        streak.material.opacity = (t >= T.shimmer && s < 1) ? 0.5 * Math.sin(Math.PI * s) : 0;
+                    }
                 }
 
+                let idleN = 0;
                 function frame() {
                     raf = 0;
                     if (disposed) return;
                     const t = (performance.now() - startedAt) / 1000;
+                    if (wantHold && !holding && t * 1000 >= DURATION) beginHold(); // 姿勢は途切れさせず、待機へ続ける
+                    if (disposed) return; // beginHold が失敗して終えたとき
+                    if (holding && t - holdT0 > IDLE_S && (++idleN & 3)) { raf = root.requestAnimationFrame(frame); return; } // 長い待機: 4フレームに1回だけ描く
                     try {
-                        update(Math.min(t, DURATION / 1000));
+                        update(holding ? t : Math.min(t, DURATION / 1000)); // 待機中は t を止めない（浮遊・金粉が動き続ける）
                         renderer.render(scene, camera);
                     } catch (e) { finish(e); return; }
-                    if (t * 1000 >= DURATION) { finish(); return; }
+                    if (!holding && t * 1000 >= DURATION) { finish(); return; }
                     raf = root.requestAnimationFrame(frame);
                 }
                 frame();
