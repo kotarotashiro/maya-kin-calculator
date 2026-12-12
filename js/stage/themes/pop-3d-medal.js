@@ -59,6 +59,9 @@
         return { hex, pill: hex, ink: lum(hex) > 0.6 ? INDIGO : '#ffffff', pearl: false };
     }
 
+    /** 合わせ目・背後の光の色: 玉の色（result.accent 系）を、暖かい白へ半分ほど寄せた色（玉と同じ色のままだと、玉の上で光が見えない）。パールは金 */
+    function lightColor(cc) { return cc.pearl ? '#ffd36a' : mixHex(cc.hex, '#fff0b8', 0.55); }
+
     // ---- 画像・フォント ----
     function loadImage(uri, signal) {
         return new Promise((resolve, reject) => {
@@ -175,7 +178,7 @@
         }, reg);
     }
     const shadowTexture = (reg) => softTexture('40,32,72', 0.85, 1.7, reg);
-    const glowTexture = (reg) => softTexture('255,214,120', 1, 2.2, reg);
+    const glowTexture = (reg) => softTexture('255,255,255', 1, 2.2, reg); // 白。色は材質の color で付ける（玉の色に寄せる）
     function solidTexture(color, reg) { return canvasTexture(4, 4, (g) => { g.fillStyle = color; g.fillRect(0, 0, 4, 4); }, reg); }
     function streakTexture(reg) {
         return canvasTexture(256, 256, (g) => {
@@ -188,14 +191,16 @@
 
     // ---- 後始末 ----
     function disposeTree(obj) {
+        const seen = new Set(); // 共用している Geometry・Material・Texture を 2 回 dispose しない
+        const once = (x) => { if (!x || typeof x.dispose !== 'function' || seen.has(x)) return; seen.add(x); x.dispose(); };
         obj.traverse((o) => {
-            if (o.geometry && !o.isSprite) o.geometry.dispose();
+            if (o.geometry && !o.isSprite) once(o.geometry);
             if (o.isInstancedMesh && typeof o.dispose === 'function') o.dispose();
             const m = o.material;
             if (!m) return;
             (Array.isArray(m) ? m : [m]).forEach((mm) => {
-                ['map', 'emissiveMap', 'alphaMap', 'envMap'].forEach((k) => { if (mm[k] && mm[k].dispose) mm[k].dispose(); });
-                mm.dispose();
+                ['map', 'emissiveMap', 'alphaMap', 'envMap'].forEach((k) => once(mm[k]));
+                once(mm);
             });
         });
     }
@@ -234,9 +239,10 @@
         rim.rotation.x = PI / 2;
         top.add(dIn, dOut, rim);
         bot.add(new THREE.Mesh(new THREE.SphereGeometry(R, 56, 28, 0, PI * 2, PI / 2, PI / 2), candy));
-        const leak = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+        const lc = new THREE.Color(lightColor(cc)); // 光は玉の色に寄せる（白い glow に色を掛ける）
+        const leak = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshBasicMaterial({ map: glow, color: lc, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
         leak.position.z = R + 0.03; leak.renderOrder = 4;
-        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: lc, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
         halo.position.z = -0.6; halo.renderOrder = 0;
         root3.add(halo, bot, top, leak);
         return { root: root3, top, bot, leak, halo };
@@ -300,7 +306,7 @@
     }
 
     root.StagePopMedal = {
-        candyColor, loadImage, loadFonts, fitLines, drawFront, drawBack, shadowTexture, glowTexture, solidTexture, streakTexture,
+        candyColor, lightColor, loadImage, loadFonts, fitLines, drawFront, drawBack, shadowTexture, glowTexture, solidTexture, streakTexture,
         disposeTree, makeEnv, buildCapsule, buildMedal, buildConfetti, mixHex, CAP_R, MEDAL_R, MEDAL_T, FONT
     };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

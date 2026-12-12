@@ -9,18 +9,18 @@ const vm = require('vm');
 const T = require('./tarot-world');
 
 const { makeWorld, makeApp, read, flush } = T;
-const POP_FILES = ['js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d.js'];
+const POP_FILES = ['js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d-motion.js', 'js/stage/themes/pop-3d-crowd.js', 'js/stage/themes/pop-3d.js'];
 
 /** 子要素・クラス・リスナー数を持つ偽の要素（CSS 版も動かせる）。button は c.buttons に記録する */
 function richEl(tag, c) {
     const el = {
         tagName: String(tag).toUpperCase(), className: '', textContent: '', type: '', style: { props: {}, setProperty(k, v) { this.props[k] = v; } }, children: [],
-        parentNode: null, clientWidth: 300, listeners: 0, classes: new Set(),
+        parentNode: null, clientWidth: 300, listeners: 0, classes: new Set(), attrs: {},
         append(...k) { k.forEach((x) => el.appendChild(x)); },
         appendChild(k) { el.children.push(k); k.parentNode = el; return k; },
         removeChild(k) { el.children = el.children.filter((x) => x !== k); k.parentNode = null; return k; },
         addEventListener() { el.listeners++; }, removeEventListener() { el.listeners--; },
-        setAttribute() {}, closest() { return null; }, focus(o) { c.focusCalls.push(o); }
+        setAttribute(k, v) { el.attrs[k] = String(v); }, removeAttribute(k) { delete el.attrs[k]; }, closest() { return null; }, focus(o) { c.focusCalls.push(o); }
     };
     el.classList = { add: (...k) => k.forEach((x) => el.classes.add(x)), remove: (...k) => k.forEach((x) => el.classes.delete(x)), contains: (k) => el.classes.has(k) };
     if (el.tagName === 'BUTTON') c.buttons = (c.buttons || []).concat(el);
@@ -104,12 +104,12 @@ function makeCssWorld(extra) {
     const mkEl = (tag) => {
         const el = {
             tagName: String(tag).toUpperCase(), className: '', textContent: '', style: { props: {}, setProperty(k, v) { this.props[k] = v; } }, children: [], parentNode: null,
-            clientWidth: 300, listeners: 0, classes: new Set(),
+            clientWidth: 300, listeners: 0, classes: new Set(), attrs: {},
             append(...k) { k.forEach((x) => el.appendChild(x)); },
             appendChild(k) { el.children.push(k); k.parentNode = el; return k; },
             removeChild(k) { el.children = el.children.filter((x) => x !== k); k.parentNode = null; return k; },
             addEventListener() { el.listeners++; }, removeEventListener() { el.listeners--; },
-            setAttribute() {}, focus() {}, closest() { return null; }
+            setAttribute(k, v) { el.attrs[k] = String(v); }, removeAttribute(k) { delete el.attrs[k]; }, focus() {}, closest() { return null; }
         };
         el.classList = { add: (...k) => k.forEach((x) => el.classes.add(x)), remove: (...k) => k.forEach((x) => el.classes.delete(x)), contains: (k) => el.classes.has(k) };
         return el;

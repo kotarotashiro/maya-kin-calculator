@@ -203,11 +203,11 @@ test('j) 紋章・音の端の値でも流れる（KIN 1・20・21・260）。�
 });
 
 // ---------- controller の打ち切り ----------
-test('k) controller: 星巡りの刻（自動演出 7000ms）は 8200ms まで打ち切られず待機に入れる（上限 8500ms）。タロット・ポップは従来どおり（演出時間 + 1200ms）', async () => {
+test('k) controller: 待機する3テーマ（星巡りの刻・タロット・ポップ。自動演出 7000ms）は 8200ms まで打ち切られず待機に入れる（上限 8500ms）', async () => {
     const A = H.appWorld(false);
     vm.runInContext(H.read('js/stage/themes/chrono.js'), A.sb, { filename: 'chrono.js' });
     const tarot = A.sb.StageThemes.get('tarot').duration, pop = A.sb.StageThemes.get('pop').duration;
-    assert.deepEqual([tarot, pop], [4600, 4200]);
+    assert.deepEqual([tarot, pop], [7000, 7000]);
     const mkTheme = (id, duration, holdAt) => A.sb.StageThemes.register({
         id, label: id, shortLabel: id, description: id, duration, holdsForTap: true,
         async play(ctx) { await ctx.effects.sleep(holdAt, ctx.signal); ctx.holdBegin(); A.seen[id] = 'held'; await new Promise((res) => { A.seen['rel_' + id] = res; ctx.signal.addEventListener('abort', res, { once: true }); }); }

@@ -15,7 +15,7 @@
     const REDUCED_MS = 900;
     const HOLD_SLACK = 1200;     // 待機するテーマの打ち切りの余裕（ms）
     const NON_HOLD_MAX = 5000;   // 待機しないテーマの自動演出の上限（ms）。契約の MAX_DURATION（10000）は星巡りの刻のために広げたもので、こちらは5秒の約束を守る
-    const HOLD_LIMIT_MAX = 8500; // その上限（ms）。星巡りの刻（自動演出 7000ms）が 7000 + 1200 で収まる。タロット・ポップ（4200 前後 + 1200）はこの上限に届かず、従来と同じ
+    const HOLD_LIMIT_MAX = 8500; // その上限（ms）。待機する3テーマ（星巡りの刻・タロット・ポップ。自動演出 7000ms）が 7000 + 1200 で収まる
 
     const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null, config: null };
     const embedUI = () => root.StageEmbedUI || null;

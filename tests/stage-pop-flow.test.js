@@ -29,7 +29,7 @@ test('p5-a) 通し: 3D で流れて待機に入り、30秒たっても結果へ�
     assert.equal(undisposed(A), 0);
 });
 
-test('p5-b) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに負けずに待機に入る。3 秒かかるほど遅いと、6 秒以内に結果へ進む（固まらない）', async () => {
+test('p5-b) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに負けずに待機に入る。3 秒かかるほど遅いと、8.5 秒以内に結果へ進む（固まらない）', async () => {
     const A = makePopApp({ probeMs: 1000 });
     const o = A.run();
     await until(A, () => !!A.holdBtn() || o.done, true, 9000);
@@ -43,7 +43,7 @@ test('p5-b) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに
     const ob = B.run();
     await until(B, () => ob.done, true, 9000);
     assert.ok(ob.r.ok);
-    assert.ok(B.w.t - 1000 <= 6100, '6 秒以内に結果へ: ' + (B.w.t - 1000));
+    assert.ok(B.w.t - 1000 <= 8600, '8.5 秒以内に結果へ: ' + (B.w.t - 1000));
 });
 
 test('p5-c) 通し: 待機中のスキップ・Escape は、すぐ結果へ進む', async () => {

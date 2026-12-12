@@ -176,7 +176,7 @@ function cssCtx(C, signal, holdBegin) {
     const ctx = {
         stageEl, signal, effects: C.E, calls, audio: { play() { return true; } },
         result: { badge: 'KIN 114', title: '白い魔法使い', subtitle: '惑星の音' },
-        fx: { burst() {}, ambient(o) { calls.push(['ambient', o.rate, o.colors]); }, size: () => ({ w: 0, h: 0 }), destroy() {} }
+        fx: { burst() {}, ambient(o) { calls.push(['ambient', o && o.rate, o && o.colors]); }, size: () => ({ w: 0, h: 0 }), destroy() {} }
     };
     if (holdBegin) ctx.holdBegin = holdBegin;
     return ctx;

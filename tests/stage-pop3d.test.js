@@ -16,21 +16,23 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const bare = { console };
 bare.globalThis = bare;
 vm.createContext(bare);
-['js/stage/stage-contract.js', 'js/stage/stage-effects.js', 'js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d.js', 'js/stage/themes/pop.js']
+['js/stage/stage-contract.js', 'js/stage/stage-effects.js', 'js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d-motion.js', 'js/stage/themes/pop-3d-crowd.js', 'js/stage/themes/pop-3d.js', 'js/stage/themes/pop.js']
     .forEach((f) => vm.runInContext(read(f), bare, { filename: f }));
 const P = bare.StagePopMedal;
 
-test('a) pop は DOM・THREE なしで登録でき、id・duration 4200・待機あり・名前は今のまま', () => {
+test('a) pop は DOM・THREE なしで登録でき、id・duration 7000・待機あり・名前は今のまま', () => {
     const t = bare.StageThemes.get('pop');
     assert.ok(t);
     assert.equal(t.id, 'pop');
-    assert.equal(t.duration, 4200);
+    assert.equal(t.duration, 7000);
     assert.equal(t.holdsForTap, true);
     assert.equal(t.label, 'ポップガチャ');
     assert.equal(t.shortLabel, 'ガチャ');
     assert.equal(typeof t.play, 'function');
     assert.equal(typeof bare.StagePop3D.isSupported, 'function');
-    assert.equal(bare.StagePop3D.DURATION, 4200);
+    assert.equal(bare.StagePop3D.DURATION, 7000);
+    assert.equal(bare.StagePop3DMotion.DURATION, 7000, '3D の時刻表と同じ');
+    assert.equal(bare.StagePopFallback.DURATION, 7000);
 });
 
 test('b) THREE や素材が無ければ isSupported は false（例外も出さない）', () => {
@@ -106,16 +108,16 @@ test('e) メダルの文字: バッジ・名前・音を fillText だけで 1024
     assert.ok(b.rec.text.every((x) => typeof x[0] === 'string'));
 });
 
-test('f) 落下の動き: 0.4秒で着地し、2回弾んで 0.8秒に止まる。落とし始めは高い所', () => {
-    const f = bare.StagePop3D.fallHeight;
-    assert.ok(f(0, 6) === 6);
-    assert.ok(f(0.2, 6) < 6 && f(0.2, 6) > 0);
-    assert.ok(Math.abs(f(0.4, 6)) < 1e-9);
-    assert.ok(f(0.52, 6) > 0.5, '1回目のバウンド');
-    assert.ok(f(0.72, 6) > 0.1 && f(0.72, 6) < 0.3, '2回目は小さい');
-    assert.ok(Math.abs(f(0.64, 6)) < 1e-9);
-    assert.equal(f(0.85, 6), 0);
-    assert.equal(f(2, 6), 0);
+test('f) 落下の動き: 1.0 秒に落ち始め、1.38 秒に着地。3回弾んで（大・中・小）2.0 秒に止まる。落とし始めは高い所', () => {
+    const f = bare.StagePop3D.fallHeight, T = bare.StagePop3DMotion.T;
+    assert.ok(f(0, 6) === 6 && f(T.drop, 6) === 6, '落ち始める前は高い所');
+    assert.ok(f(1.2, 6) < 6 && f(1.2, 6) > 0);
+    assert.ok(Math.abs(f(T.land, 6)) < 1e-9);
+    const hops = [[T.land, T.bounce2], [T.bounce2, T.bounce3], [T.bounce3, T.shake]].map(([a, b]) => { let m = 0; for (let t = a; t < b; t += 0.005) m = Math.max(m, f(t, 6)); return m; });
+    assert.ok(hops[0] > 0.55 && hops[0] > hops[1] * 2 && hops[1] > hops[2] * 2 && hops[2] > 0.05, '大 → 中 → 小: ' + hops.join(' '));
+    [T.bounce2, T.bounce3].forEach((x) => assert.ok(Math.abs(f(x, 6)) < 1e-9, '着地で 0'));
+    assert.equal(f(T.shake, 6), 0);
+    assert.equal(f(3, 6), 0);
 });
 
 // ---------- CSS 版 ----------
@@ -131,10 +133,10 @@ test('g) CSS 版（3D が使えない）: 段取りどおり落下→揺れ→�
     await waitFor(() => begun);
     assert.equal(begun, 1);
     assert.equal(C.w.warns.length, 0, 'THREE が無いだけなら警告は出さない');
-    assert.deepEqual(ctx.calls.filter((x) => !/^burst/.test(x)), ['pon', 'shake', 'picopico', 'shake', 'picopico', 'shake', 'picopico', 'pon', 'fanfare']);
+    assert.deepEqual(ctx.calls.filter((x) => !/^burst/.test(x)), ['crank', 'crank', 'gachan', 'pon', 'pon', 'pon', 'shake', 'picopico', 'shake', 'picopico', 'shake', 'picopico', 'koto', 'swell', 'pon', 'fanfare'], 'フェイント（止まる）の間は音なし');
     const wrap = ctx.stageEl.children[0];
     ['is-drop', 'is-open', 'is-prize', 'is-hold'].forEach((k) => assert.ok(wrap.classes.has(k), k));
-    assert.equal(wrap.classes.has('is-shake'), false);
+    ['is-shake1', 'is-shake2', 'is-shake3', 'is-feint', 'is-tilt', 'is-swell'].forEach((k) => assert.equal(wrap.classes.has(k), false, k + ' は開いたら外れる'));
     const btn = wrap.children.find((k) => k.tagName === 'BUTTON');
     assert.ok(btn && btn.textContent === BTN_TEXT && /pp-hold-btn/.test(btn.className));
     assert.equal(wrap.children.find((k) => /pp-caption/.test(k.className)).classes.has('is-hide'), true, '待機に入ったら字幕は消す');
@@ -188,7 +190,7 @@ test('j) CSS 版: 残り時間が少なければ景品をすぐ見せ、待機�
     let begun = 0;
     const ac = new AbortController();
     const ctx = C.mkCtx(ac.signal, () => { begun++; });
-    const o = settle(C.sb.StagePopFallback.playCss(ctx, 4000));
+    const o = settle(C.sb.StagePopFallback.playCss(ctx, 6500));
     await waitFor(() => begun);
     assert.equal(begun, 1);
     const wrap = ctx.stageEl.children[0];
@@ -200,7 +202,7 @@ test('j) CSS 版: 残り時間が少なければ景品をすぐ見せ、待機�
 
 // ---------- 静的な検査 ----------
 test('k) 静的: 新しいファイルは 500 行以内・innerHTML や外部通信を使わない。タロットの待機は文言とクラスを変えられる', () => {
-    ['js/stage/themes/pop-3d.js', 'js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop.js', 'css/stage/theme-pop-play.css', 'tests/stage-pop3d.test.js',
+    ['js/stage/themes/pop-3d.js', 'js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d-motion.js', 'js/stage/themes/pop-3d-crowd.js', 'js/stage/themes/pop.js', 'tests/stage-pop-acts.test.js', 'css/stage/theme-pop-play.css', 'tests/stage-pop3d.test.js',
         'tests/stage-pop3d-play.test.js', 'tests/stage-pop-flow.test.js', 'tests/helpers/pop-world.js'].forEach((f) => {
         const s = read(f);
         assert.ok(s.split('\n').length <= 500, f + ' は 500 行以内');
@@ -218,7 +220,7 @@ test('l) 静的: stage.html は素材・3D 部品を pop.js の前に、CSS を 
     const html = read('stage.html');
     const at = (s) => html.indexOf(s);
     assert.ok(at('assets/pop-textures.js" defer') > at('assets/tarot-textures.js'));
-    assert.ok(at('themes/pop-3d-medal.js') > at('themes/tarot.js') && at('themes/pop-3d-medal.js') < at('themes/pop-3d.js') && at('themes/pop-3d.js') < at('themes/pop.js'));
+    assert.ok(at('themes/pop-3d-medal.js') > at('themes/tarot.js') && at('themes/pop-3d-medal.js') < at('themes/pop-3d-motion.js') && at('themes/pop-3d-motion.js') < at('themes/pop-3d.js') && at('themes/pop-3d-crowd.js') < at('themes/pop-3d.js') && at('themes/pop-3d.js') < at('themes/pop.js'));
     assert.ok(at('themes/tarot-3d-hold.js') < at('themes/pop-3d.js'), '待機の部品は 3D より前');
     assert.ok(at('css/stage/theme-pop-play.css') > at('css/stage/theme-pop.css') && at('css/stage/theme-pop-play.css') < at('css/stage/theme-fever.css'));
     const zip = read('scripts/build-stage-zip.mjs');

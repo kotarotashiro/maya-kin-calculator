@@ -36,10 +36,39 @@ body[data-theme="pop"] .tr-holding { cursor: pointer; touch-action: manipulation
 /* ---- CSS 版（WebGL が使えない・途中で失敗したとき）。カプセルが落ちて揺れて開き、景品カードが出る ---- */
 .pp-wrap { --cap: #ff5c77; position: relative; width: 100%; height: 440px; display: flex; align-items: center; justify-content: center; }
 .pp-capsule { position: relative; width: 150px; height: 210px; opacity: 0; filter: drop-shadow(0 14px 0 rgba(43, 46, 74, .14)); }
-.is-drop .pp-capsule { opacity: 1; animation: ppDrop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
-.is-shake .pp-capsule { animation: ppShake .42s ease-in-out infinite; }
-@keyframes ppDrop { from { transform: translateY(-340px) rotate(-14deg); } to { transform: none; } }
-@keyframes ppShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-11deg) translateX(-6px); } 50% { transform: rotate(10deg) translateX(6px); } 80% { transform: rotate(-6deg); } }
+/* 動きは --pp-k（時間を縮めた割合）で速くする。落下は .pp-capsule、揺れ・コトッ・ふくらみは内側の .pp-body（ふたつが互いの動きを上書きしない） */
+.is-drop .pp-capsule { opacity: 1; animation: ppDrop calc(1s * var(--pp-k, 1)) both; }
+.pp-body { position: relative; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.is-shake1 .pp-body { animation: ppShake1 calc(.7s * var(--pp-k, 1)) ease-in-out; }
+.is-shake2 .pp-body { animation: ppShake2 calc(.6s * var(--pp-k, 1)) ease-in-out; }
+.is-shake3 .pp-body { animation: ppShakeFast calc(.14s * var(--pp-k, 1)) ease-in-out 5; }
+.is-tilt .pp-body { animation: ppTilt calc(.2s * var(--pp-k, 1)) ease-out; }
+.is-swell .pp-body { transform: scale(.94, 1.16); transition: transform calc(.25s * var(--pp-k, 1)) cubic-bezier(.2, 1.2, .5, 1); }
+.pp-wrap:not(.is-swell) .pp-body { transition: transform .14s ease-out; }
+/* 落ちて3回弾む（大→中→小）。2.0 秒に止まる */
+@keyframes ppDrop {
+    0% { transform: translateY(-340px) rotate(-14deg); animation-timing-function: ease-in; }
+    38% { transform: translateY(0) rotate(0); animation-timing-function: ease-out; }
+    54% { transform: translateY(-80px); animation-timing-function: ease-in; }
+    70% { transform: translateY(0); animation-timing-function: ease-out; }
+    79% { transform: translateY(-30px); animation-timing-function: ease-in; }
+    88% { transform: translateY(0); animation-timing-function: ease-out; }
+    94% { transform: translateY(-10px); animation-timing-function: ease-in; }
+    100% { transform: none; }
+}
+/* 揺れの3段: ガタ…（1回）、ガタ…（もう少し大きく）、ガタガタガタッ（速く細かく） */
+@keyframes ppShake1 { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-8deg) translateX(-4px); } 70% { transform: rotate(5deg) translateX(3px); } }
+@keyframes ppShake2 { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(11deg) translateX(6px); } 62% { transform: rotate(-9deg) translateX(-5px); } }
+@keyframes ppShakeFast { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) translateX(-4px); } 75% { transform: rotate(8deg) translateX(4px); } }
+@keyframes ppTilt { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(6deg); } }
+/* 合わせ目からもれる光（玉の色に寄せた --light）。揺れの段ごとに強くなり、フェイントで小さく、ふくらみで最大 */
+.pp-leak {
+    position: absolute; left: -22%; top: 50%; width: 144%; height: 46px; margin-top: -23px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at center, var(--light, #ffd36a) 0%, rgba(255, 255, 255, 0) 72%); opacity: 0; transition: opacity .2s ease;
+}
+.is-shake1 .pp-leak { opacity: .3; } .is-shake2 .pp-leak { opacity: .6; } .is-shake3 .pp-leak { opacity: 1; }
+.is-feint .pp-leak { opacity: .08; } .is-tilt .pp-leak { opacity: .1; } .is-swell .pp-leak { opacity: 1; transform: scaleX(1.12); }
+.is-open .pp-leak { opacity: 0; }
 .pp-half { position: absolute; left: 0; width: 100%; border: 3px solid #2b2e4a; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .35s .15s; }
 .pp-top { /* 上半分は半透明のクリア */
     top: 0; height: 52%; border-radius: 75px 75px 8px 8px; border-bottom-width: 2px;

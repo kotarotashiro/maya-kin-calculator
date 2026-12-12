@@ -1,16 +1,18 @@
 /**
- * ポップガチャ: Three.js の3D演出（場面・動き・後始末）。指揮とフォールバックは pop.js。
- * 部品と絵づくりは pop-3d-medal.js（StagePopMedal）。読み込み時に THREE も DOM も触らない（isSupported / play の中でだけ触る）。
- * 総時間 4200ms は performance.now() 基準（フレームが落ちても終わる時刻は変わらない）。
- * 流れ: 落下・2回バウンド → ガタガタ揺れ（合わせ目から金の光）→ 上下の殻が弾け飛びメダルが飛び出す → 余韻 → 待機。
- * opts.onHold が渡されたときは、4200ms で閉じずに「タップして結果をみる」の待機に入る（tarot-3d-hold.js を使い回す）。
+ * ポップガチャ: Three.js の3D演出（場面・毎フレームの当てはめ・後始末）。指揮とフォールバックは pop.js。
+ * 部品と絵づくりは pop-3d-medal.js（StagePopMedal）、動きの設計（時刻表 T・姿勢・光・カメラ）は pop-3d-motion.js（StagePop3DMotion）、
+ * 奥の小さな玉は pop-3d-crowd.js（StagePop3DCrowd）。読み込み時に THREE も DOM も触らない（isSupported / play の中でだけ触る）。
+ * 総時間 7000ms は performance.now() 基準（フレームが落ちても終わる時刻は変わらない）。
+ * 流れ（約7秒の3幕。詳しくは pop-3d-motion.js）: 回す（暗い中で奥の玉が転がり、ガチャンでスポットライト）→ あなたの玉が落ちて3回弾む →
+ * 揺れる3段（合わせ目の光が強くなり、カメラが寄る）→ フェイント（ぴたっと止まる）→ 溜め（コトッ、ぐっとふくらむ）→
+ * 開く（殻が弾け、メダルが裏から回って表が初めて見える）→ 余韻 → 待機。表（結果の文字）は開封より前に一瞬も描かない。
+ * opts.onHold が渡されたときは、7000ms で閉じずに「タップして結果をみる」の待機に入る（tarot-3d-hold.js を使い回す）。
  * 待機中もメダルは静かに浮遊し、ポインターに合わせて傾く。抜けるときは 450ms でフェードアウト。
  */
 (function (root) {
     'use strict';
 
-    const DURATION = 4200;
-    const T = { land: 0.4, shake: 0.85, shake2: 1.3, shake3: 1.75, open: 2.1, prize: 2.35, linger: 2.9, shimmer: 3.45 }; // 秒
+    const DURATION = 7000; // ms（pop-3d-motion.js の DURATION と同じ。テストで一致を確かめる）
     const HOLD_LABEL = 'タップして結果をみる', HOLD_CLASS = 'pp-hold-btn';
     const FOV = 34;
     const NEED_H = 3.5, NEED_W = 2.8; // 演出エリアに最低これだけ（ワールド単位）映す。細い画面は幅で、横長は高さで決まる
@@ -22,30 +24,14 @@
     const PRE_RX = 0.18;                  // 開封前の傾き（x）。開封の瞬間もここから続ける（姿勢が飛ばない）
     const TAU = Math.PI * 2;
 
+    const M = () => root.StagePop3DMotion; // 動きの設計（play の中でだけ読む）
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     const c01 = (v) => clamp(v, 0, 1);
     const lerp = (a, b, k) => a + (b - a) * k;
     const smooth = (k) => { k = c01(k); return k * k * (3 - 2 * k); };
-    const outCubic = (k) => 1 - Math.pow(1 - c01(k), 3);
     const inOutCubic = (k) => { k = c01(k); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
     const outBack = (k, s) => { k = c01(k); const c3 = s + 1; return 1 + c3 * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2); };
-    /** [[秒, 値], ...] を滑らかにつなぐ */
-    function keyf(kf, t) {
-        if (t <= kf[0][0]) return kf[0][1];
-        for (let i = 1; i < kf.length; i++) {
-            if (t <= kf[i][0]) return lerp(kf[i - 1][1], kf[i][1], smooth((t - kf[i - 1][0]) / (kf[i][0] - kf[i - 1][0])));
-        }
-        return kf[kf.length - 1][1];
-    }
-    const squash = (t, t0) => { const u = (t - t0) / 0.07; return u > 0 && u < 1 ? 0.13 * Math.sin(Math.PI * u) : 0; };
-
-    /** 落下→2回バウンドの、玉の中心の高さ（床に置いたとき 0）。dropY = 落とし始めの高さ */
-    function fallHeight(t, dropY) {
-        if (t < T.land) return dropY * (1 - (t / T.land) * (t / T.land));
-        if (t < 0.64) { const u = (t - T.land) / 0.24; return 0.62 * 4 * u * (1 - u); }
-        if (t < 0.8) { const u = (t - 0.64) / 0.16; return 0.2 * 4 * u * (1 - u); }
-        return 0;
-    }
+    const hexInt = (h) => parseInt(String(h).replace('#', ''), 16);
 
     function abortError() {
         const E = root.StageEffects;
@@ -56,7 +42,7 @@
     let glProbe = null; // 文脈が取れるかの結果（true のときだけ覚える）
     function isSupported() {
         try {
-            if (!root.THREE || !root.StagePopTextures || !root.StagePopMedal || !root.document) return false;
+            if (!root.THREE || !root.StagePopTextures || !root.StagePopMedal || !root.StagePop3DMotion || !root.StagePop3DCrowd || !root.document) return false;
             if (glProbe) return true;
             const c = root.document.createElement('canvas');
             const o = { failIfMajorPerformanceCaveat: true }; // ソフトウェア描画の端末は軽い演出に回す
@@ -72,13 +58,13 @@
     function play(opts) {
         const { stageEl, result, signal, onPhase } = opts;
         return new Promise((resolve, reject) => {
-            const THREE = root.THREE, doc = root.document, P = root.StagePopMedal, tex = root.StagePopTextures;
+            const THREE = root.THREE, doc = root.document, P = root.StagePopMedal, tex = root.StagePopTextures, MO = root.StagePop3DMotion, CR = root.StagePop3DCrowd, T = MO.T;
             const extras = []; // dispose() を持つ GPU 側の物（render target など）
             const flat = [];   // 自分で作った 2D canvas（後始末で 0x0 にする）
             const startedAt = performance.now(); // 経過時間はずっとこれ基準（準備に使った時間も差し引かれる）
             const tick = () => new Promise((r) => setTimeout(r, 0)); // 重い段の間に挟む。入力（スキップ）を受け付けるため
             let renderer = null, scene = null, camera = null, raf = 0, safety = 0, disposed = false, settled = false, canvas = null, compiling = null, drawn = false;
-            // 待機（タップして結果へ）。onHold があるときだけ。無ければ従来どおり 4200ms で終わる
+            // 待機（タップして結果へ）。onHold があるときだけ。無ければ従来どおり 7000ms（DURATION）で終わる
             const wantHold = typeof opts.onHold === 'function' && !!root.StageTarotHold;
             let holding = false, holdCtl = null, holdT0 = 0, leaveTimer = 0;
             const tilt = { x: 0, y: 0 }, tiltS = { x: 0, y: 0 }; // 目標の傾き / なめらかに追従した傾き（-1〜1）
@@ -101,6 +87,7 @@
             function onResize() {
                 if (disposed || !renderer) return;
                 layout();
+                if (!drawn) return; // 最初のフレームを描くまでは描かない（準備の途中は、原点のカプセルや仮の表が1フレーム出てしまうため）
                 try { renderer.render(scene, camera); } catch (e) { /* 次のフレームで描く */ } // setSize で消えた絵をすぐ戻す
             }
             function dispose() {
@@ -195,17 +182,18 @@
                 // ---- 光と環境 ----
                 let env = null;
                 try { env = P.makeEnv(THREE, renderer, extras); } catch (e) { env = null; }
+                const cc = P.candyColor(result.accent);
+                const lightHex = P.lightColor(cc); // 合わせ目の光・玉の中の光の色（result.accent 系）
                 scene.add(new THREE.AmbientLight(0xfff4e8, 0.7));
                 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-3, 5, 4);
                 const fill = new THREE.DirectionalLight(0xcfe6ff, 0.7); fill.position.set(4, 1, 3);
                 const sweep = new THREE.PointLight(0xfff0cf, 30, 0, 2); // 動くライト（金の縁とエナメルをキラッとさせる）
-                const inner = new THREE.PointLight(0xffd36a, 0, 4, 2);  // 玉の中の金の光
+                const inner = new THREE.PointLight(hexInt(lightHex), 0, 4, 2);  // 玉の中の光
                 scene.add(key, fill, sweep, inner);
                 await tick();
                 if (settled) return;
 
-                // ---- カプセル・メダル・影・紙吹雪 ----
-                const cc = P.candyColor(result.accent);
+                // ---- カプセル・メダル・影・紙吹雪・奥の玉・暗い膜・スポットライト ----
                 const glow = P.glowTexture(flat);
                 const cap = P.buildCapsule(THREE, env, cc, glow);
                 const aniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -214,6 +202,7 @@
                 backTex.colorSpace = THREE.SRGBColorSpace; backTex.anisotropy = aniso;
                 const streak = P.streakTexture(flat);
                 const md = P.buildMedal(THREE, env, backTex, frontPh, streak);
+                md.front.visible = false; // 最初のフレーム（update）まで表の面は隠す（開封より前は一瞬も描かない）
                 md.group.position.set(0, INNER_Y, 0); md.group.scale.setScalar(0.5);
                 cap.root.add(md.group);
                 scene.add(cap.root);
@@ -223,6 +212,16 @@
                 const small = (doc.documentElement.clientWidth || 400) < 520 || (root.navigator && root.navigator.hardwareConcurrency <= 4);
                 const conf = P.buildConfetti(THREE, small);
                 scene.add(conf.group);
+                // 第1幕: 奥の小さな玉（簡単な球。結果は持たない）と、その手前の暗い膜（ガチャンで明るくなる）、玉が落ちる場所のスポットライト
+                const crowd = CR.build(THREE, env, cc.hex, P.mixHex);
+                crowd.group.children[1].renderOrder = -2; // 淡い上半分も、暗い膜の「手前」ではなく奥に描く（膜で一緒に暗くなる）
+                scene.add(crowd.group);
+                const dim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x1e2040, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+                dim.position.z = -2; dim.renderOrder = -1;
+                scene.add(dim);
+                const spot = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: new THREE.Color('#fff1c8'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+                spot.position.set(0, 0.05, -1.2);
+                scene.add(spot);
                 await tick();
                 if (settled) return;
                 // 開封の瞬間に初めて出るものも先にコンパイルしておく（ここでは全部 visible）。待っている間も入力を受け付ける
@@ -243,14 +242,13 @@
                 }).catch((e) => { if (!disposed && !(e && e.name === 'AbortError')) console.warn('[stage] pop medal texture failed', e); });
 
                 // ---- 毎フレーム ----
-                const phases = [[0, 'drop'], [T.land, 'land'], [T.shake, 'shake'], [T.shake2, 'shake2'], [T.shake3, 'shake3'], [T.open, 'open'], [T.prize, 'prize'], [T.linger, 'linger'], [T.shimmer, 'shimmer']];
-                let pi = 0, lastT = 0;
-                const camK = [[0, 1], [T.shake, 1], [T.open, 0.84], [T.open + 0.45, 0.84], [T.linger + 0.3, 0.97], [DURATION / 1000, 1]];
+                const phases = MO.PHASES;
+                let pi = 0, lastT = 0, swT = 0; // swT = カメラのゆらぎ・動くライトの時計（フェイントの間は止まる）
                 const R = P.CAP_R;
 
                 function update(t) {
                     const dt = Math.max(0, t - lastT); lastT = t;
-                    // フレームが飛んで複数の phase を一度に越えたときも全部通知する。最後の1つだけ latest=true（音は latest だけ鳴らす）
+                    // フレームが飛んで複数の phase を一度に越えたときも全部通知する。最後の1つだけ latest=true（音は latest だけ鳴らす。見せ場の音は pop.js が latest でなくても鳴らす）
                     const fired = [];
                     while (pi < phases.length && t >= phases[pi][0]) { fired.push(phases[pi][1]); pi++; }
                     fired.forEach((name, i) => { if (onPhase) { try { onPhase(name, i === fired.length - 1); } catch (e) { /* 音の失敗で止めない */ } } });
@@ -258,28 +256,14 @@
                     if (holding) { const a = Math.min(1, dt * 4.5); tiltS.x += (tilt.x - tiltS.x) * a; tiltS.y += (tilt.y - tiltS.y) * a; }
                     const opened = t >= T.open;
                     const dropY = topY * 1.1 + 2.2; // 画面の上端より上から落とす
+                    swT += dt * (1 - MO.stillAt(t));
 
-                    // ---- 玉: 落下・バウンド・揺れ ----
-                    let x = 0, y = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, gate = 0, hh = 0;
-                    if (!opened) {
-                        const rem = Math.pow(1 - c01(t / 0.85), 2); // 回転は落下の間に速く、着地へ向けて収まる
-                        rz = -2.8 * rem; rx = 0.7 * rem; ry = 1.5 * rem; x = 0.9 * rem;
-                        hh = fallHeight(t, dropY);
-                        const sq = Math.max(squash(t, T.land), squash(t, 0.64) * 0.6);
-                        sy = 1 - sq; sx = 1 + sq * 0.7;
-                        y = hh - sq * R; // つぶれても底は床につけたまま
-                        if (t >= T.shake) {
-                            let t0 = T.shake, t1 = T.shake2, f = 2.7, a = 0.2;
-                            if (t >= T.shake3) { t0 = T.shake3; t1 = T.open; f = 9; a = 0.13; } else if (t >= T.shake2) { t0 = T.shake2; t1 = T.shake3; f = 4.6; a = 0.24; }
-                            const seg = (t - t0) / (t1 - t0);
-                            gate = t >= T.shake3 ? Math.min(1, seg * 5, (1 - seg) * 8) : Math.pow(Math.sin(Math.PI * seg), 0.6); // 最後の段も終わり際に 0 へ（開封の瞬間に姿勢が飛ばない） // 段の変わり目では一瞬止まる（ガタ…ガタ…）
-                            const w = Math.sin(TAU * f * (t - t0));
-                            rz += a * gate * w; x += 0.06 * gate * w; ry += 0.1 * gate * Math.cos(TAU * f * (t - t0));
-                        }
-                    }
-                    cap.root.position.set(x, y, 0);
-                    cap.root.rotation.set(rx, ry, rz);
-                    cap.root.scale.set(sx, sy, sx);
+                    // ---- 玉: 落下・バウンド・揺れ・フェイント・溜め（ふくらみ）。開封のあとは、ふくらみから 0.14 秒で戻る ----
+                    const cp = MO.capsule(t, dropY, R), gate = cp.gate, hh = cp.hh;
+                    cap.root.visible = cp.visible;
+                    cap.root.position.set(cp.x, cp.y, 0);
+                    cap.root.rotation.set(cp.rx, cp.ry, cp.rz);
+                    cap.root.scale.set(cp.sx, cp.sy, cp.sx);
 
                     // ---- 殻: 開封で上下に弾け飛ぶ ----
                     const u = Math.max(0, t - T.open);
@@ -316,24 +300,34 @@
                     const hCap = Math.max(0, hh), b = smooth(u / 0.45);
                     const capS = 2.9 * (1 + 0.1 * hCap), capO = 0.6 / (1 + 1.3 * hCap);
                     const mh = Math.max(0, m.position.y + R);
-                    shadow.position.x = lerp(x, m.position.x, b);
+                    shadow.position.x = lerp(cp.x, m.position.x, b);
                     shadow.scale.set(lerp(capS, 2.1 * (1 + 0.06 * mh), b), lerp(capS, 2.1 * (1 + 0.06 * mh), b), 1);
-                    shadow.material.opacity = Math.min(1, t / 0.15) * lerp(capO, 0.3 / (1 + 0.15 * mh), b);
+                    shadow.material.opacity = c01((t - T.drop) / 0.15) * lerp(capO, 0.3 / (1 + 0.15 * mh), b);
 
-                    // ---- 合わせ目の光・背後のやわらかい光・玉の中の光 ----
-                    const lk = opened ? 0 : smooth((t - T.shake) / (T.shake3 - T.shake)) * (0.75 + 0.25 * Math.sin(t * 16) * Math.sin(t * 16));
-                    const flash = opened ? Math.pow(c01(1 - u / 1.0), 1.5) : 0;
+                    // ---- 合わせ目の光・背後のやわらかい光・玉の中の光（色は玉の色に寄せてある） ----
+                    const lk = MO.lightAt(t), flash = MO.flashAt(t);
                     cap.leak.material.opacity = 0.95 * lk;
                     cap.leak.scale.set(1 + 0.25 * lk, 0.6 + 0.5 * lk, 1);
                     const hs = Math.min(1.88 * room, 3.4 * (0.7 + 0.3 * lk) + flash * 2.4); // 見えている範囲の内側に収める（端で切れない）
                     cap.halo.scale.set(hs, hs, 1);
                     cap.halo.material.opacity = 0.5 * lk + 0.85 * flash;
                     cap.halo.position.set(opened ? FINAL.x : 0, opened ? FINAL.y : 0, opened ? -0.9 : -0.6);
-                    inner.position.set(x, y + 0.3, 0.3);
-                    inner.intensity = 14 * lk + 30 * flash;
+                    inner.position.set(cp.x, cp.y + 0.3, 0.3);
+                    inner.intensity = 8 * lk + 30 * flash;
                     key.intensity = 2.2 + 1.2 * flash;
-                    // 動くライト
-                    sweep.position.set(Math.sin(t * 1.6) * 2.6 * (1 - kh) + tiltS.x * 2.8 * kh, 1.4 - tiltS.y * 1.2 * kh, 3.2);
+
+                    // ---- 第1幕: 奥の玉・暗い膜・スポットライト ----
+                    const half = Math.min(room, visW / 2);
+                    crowd.update(t, { half, dist: camDist });
+                    const dk = MO.dimAt(t), sk = MO.spotAt(t);
+                    dim.visible = dk > 0.002; dim.material.opacity = 0.42 * dk;
+                    const dimS = 3.2 * Math.max(visW, visH) * (camDist + 2) / camDist;
+                    dim.scale.set(dimS, dimS, 1);
+                    spot.visible = sk > 0.002; spot.material.opacity = 0.5 * sk;
+                    const ss = Math.min(1.88 * room, 3.6); spot.scale.set(ss, ss, 1);
+
+                    // 動くライト（フェイントの間は止まる）
+                    sweep.position.set(Math.sin(swT * 1.6) * 2.6 * (1 - kh) + tiltS.x * 2.8 * kh, 1.4 - tiltS.y * 1.2 * kh, 3.2);
                     // 光沢の筋（余韻の終盤に1回。待機中はポインターに追従）
                     const s = c01((t - T.shimmer) / 0.7);
                     if (holding) {
@@ -343,9 +337,9 @@
                         md.sheen.material.map.offset.x = 0.8 - 1.6 * s;
                         md.sheen.material.opacity = (t >= T.shimmer && s < 1) ? 0.55 * Math.sin(Math.PI * s) : 0;
                     }
-                    // カメラ: 揺れのあいだ少し寄る（ドリーイン）。床が見えるよう少し上から
-                    const d = camDist * keyf(camK, t);
-                    camera.position.set(Math.sin(t * 0.5) * 0.12, d * 0.2, d);
+                    // カメラ: 揺れの段ごとに少しずつ寄る（ドリーイン）。床が見えるよう少し上から。フェイントの間はゆらぎも止める
+                    const d = camDist * MO.camK(t);
+                    camera.position.set(Math.sin(swT * 0.5) * 0.12, d * 0.2, d);
                     camera.lookAt(0, LOOK_Y, 0);
                 }
 
@@ -370,5 +364,5 @@
         });
     }
 
-    root.StagePop3D = { isSupported, play, DURATION, HOLD_LABEL, HOLD_CLASS, fallHeight };
+    root.StagePop3D = { isSupported, play, DURATION, HOLD_LABEL, HOLD_CLASS, fallHeight: (t, dropY) => M().fallHeight(t, dropY) };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

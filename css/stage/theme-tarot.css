@@ -145,15 +145,15 @@ body[data-theme="tarot"] .chip[aria-pressed="true"] {
 
 /* ---- 演出 ---- */
 .tr-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 26px;
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 26px;
     opacity: 0; transform: translateY(46px);
     transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .2, 1);
 }
 .tr-wrap.is-in { opacity: 1; transform: none; }
 .tr-card {
-    position: relative; width: min(58vw, 232px); aspect-ratio: 3 / 5;
+    position: relative; z-index: 1; width: min(58vw, 232px); aspect-ratio: 3 / 5;
     transform-style: preserve-3d; transform: perspective(1100px) rotateY(0deg);
-    transition: transform 1.1s cubic-bezier(.3, .7, .2, 1);
+    transition: transform 1.1s cubic-bezier(.3, .7, .2, 1), scale .8s ease;
     animation: trFloat 3.4s ease-in-out infinite;
 }
 .tr-card.is-flip { transform: perspective(1100px) rotateY(180deg); }
@@ -163,6 +163,7 @@ body[data-theme="tarot"] .chip[aria-pressed="true"] {
     backface-visibility: hidden; -webkit-backface-visibility: hidden;
     box-shadow: 0 10px 34px rgba(0, 0, 20, .6); transition: box-shadow .8s ease;
 }
+.tr-card.is-edge .tr-face { box-shadow: 0 0 16px 3px rgba(246, 227, 168, .32), 0 10px 34px rgba(0, 0, 20, .6); } /* 選ばれた1枚の縁がほのかに灯る */
 .tr-card.is-glow .tr-face { box-shadow: 0 0 44px 8px rgba(246, 227, 168, .5), 0 10px 34px rgba(0, 0, 20, .6); }
 .tr-back {
     padding: 10px; color: #e9cd85; border: 1.5px solid #e9cd85;
@@ -181,6 +182,44 @@ body[data-theme="tarot"] .chip[aria-pressed="true"] {
 .tr-f-sub { font-size: 14px; letter-spacing: .22em; color: #4a3a18; }
 .tr-caption { margin: 0; font-size: 14px; letter-spacing: .22em; color: #ebcf88; opacity: .9; transition: opacity .6s ease; text-align: center; }
 .tr-caption.is-hide { opacity: 0; }
+
+/* ---- CSS 版の3幕（tarot.js playCss。3D 版と同じ流れの簡易版）: 裏向きの5枚 → 1枚が前へ・ほかは沈む → 光が下から満ちる → 溜め（すべて止まる）→ めくる。
+   飾りの4枚は裏面だけ（表面・結果の文字は持たない）。動きの長さは --tr-k（時間が足りないときの縮め率）に合わせる ---- */
+.tr-dcard {
+    position: absolute; z-index: 0; top: 0; left: 50%; translate: -50% 0; width: min(58vw, 232px); aspect-ratio: 3 / 5;
+    box-sizing: border-box; padding: 10px; border-radius: 16px; overflow: hidden; color: #e9cd85; border: 1.5px solid #e9cd85;
+    background: radial-gradient(circle at 50% 40%, #3a2f85, #151a52 70%); box-shadow: 0 10px 34px rgba(0, 0, 20, .6);
+    transform-origin: 50% 135%; opacity: 0; transform: rotate(0deg); pointer-events: none;
+    transition: opacity .8s ease, transform .9s cubic-bezier(.2, .8, .2, 1);
+}
+.tr-dcard svg { width: 100%; height: 100%; display: block; }
+.tr-d-l2 { --fa: -12deg; } .tr-d-l1 { --fa: -6deg; } .tr-d-r1 { --fa: 6deg; } .tr-d-r2 { --fa: 12deg; } /* 481〜500px 幅でも、外側の角が半幅を越えない */
+@media (max-width: 480px) { .tr-d-l2 { --fa: -7deg; } .tr-d-l1 { --fa: -3.5deg; } .tr-d-r1 { --fa: 3.5deg; } .tr-d-r2 { --fa: 7deg; } } /* 細い画面では扇を狭める（320px でも切れない。沈むときの角度も含めて） */
+.tr-wrap.is-in .tr-dcard { opacity: .9; transform: rotate(var(--fa, 0deg)); }
+.tr-wrap.is-shuffle .tr-dcard { animation: trShuffle calc(2.1s * var(--tr-k, 1)) ease-in-out both; } /* ゆっくり左右に流れて、元の席に戻る */
+@keyframes trShuffle {
+    0%, 100% { transform: rotate(var(--fa, 0deg)); }
+    35% { transform: rotate(calc(var(--fa, 0deg) * -0.7)); }
+    70% { transform: rotate(calc(var(--fa, 0deg) * 0.5)); }
+}
+.tr-wrap.is-pick .tr-dcard { animation: none; opacity: 0; transform: rotate(calc(var(--fa, 0deg) * 1.25)) translateY(34px) scale(.93); transition: opacity .7s ease, transform .9s ease; } /* 闇へ沈んで消える */
+.tr-wrap.is-pick .tr-card { scale: 1.06; } /* 選ばれた1枚が前へ出る */
+.tr-back::after { /* 満ちる: 光が下から上へ登る（カードの外へははみ出さない） */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 150%; pointer-events: none; transform: translateY(100%);
+    mix-blend-mode: screen; /* 灰色に濁らず、金色の光として重なる */
+    background: linear-gradient(to top, rgba(255, 196, 96, .4) 0%, rgba(255, 196, 96, .34) 60%, rgba(255, 196, 96, 0) 100%);
+    transition: transform calc(1.6s * var(--tr-k, 1)) ease-in-out;
+}
+.tr-card.is-gather .tr-back::after { transform: translateY(0); }
+.tr-card.is-gather { animation: trFloat 3.4s ease-in-out infinite, trTremble calc(1.6s * var(--tr-k, 1)) linear both; } /* 小さな震えが少しずつ強まる */
+@keyframes trTremble {
+    0%, 100% { rotate: 0deg; }
+    5% { rotate: .08deg; } 10% { rotate: -.11deg; } 15% { rotate: .14deg; } 20% { rotate: -.17deg; } 25% { rotate: .2deg; } 30% { rotate: -.23deg; } 35% { rotate: .26deg; }
+    40% { rotate: -.29deg; } 45% { rotate: .32deg; } 50% { rotate: -.35deg; } 55% { rotate: .38deg; } 60% { rotate: -.41deg; } 65% { rotate: .44deg; } 70% { rotate: -.47deg; }
+    75% { rotate: .5deg; } 80% { rotate: -.53deg; } 85% { rotate: .56deg; } 90% { rotate: -.59deg; } 95% { rotate: .62deg; }
+}
+.tr-wrap.is-hush .tr-card, .tr-wrap.is-hush .tr-dcard { animation-play-state: paused; } /* 溜め: すべて止まる */
+.tr-wrap.is-fast .tr-dcard { animation: none; }
 
 /* ---- 3D 演出（tarot-3d.js）。canvas は演出エリアの中央に、縁で粒が切れないよう少し大きく置く ---- */
 .tr3d-canvas {

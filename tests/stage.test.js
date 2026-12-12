@@ -134,17 +134,19 @@ test('d2) validateStageResult は壊れた結果を検出する', () => {
     assert.equal(mutate((c) => { delete c.rarity; }).ok, false);
 });
 
-test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間は星巡りの刻だけ約7秒の3幕・ほかの4テーマは従来どおり3〜5秒で、id が重複しない', () => {
+test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間は待機する3テーマ（星巡りの刻・タロット・ポップ）が約7秒の3幕・和モダンとフィーバーは従来どおり3〜5秒で、id が重複しない', () => {
     const themes = StageThemes.list();
     assert.equal(themes[0].id, 'chrono', 'チップは登録順。主役テーマが先頭');
     assert.deepEqual(themes.map((t) => t.id).sort(), ['chrono', 'fever', 'pop', 'tarot', 'wamodern']);
     assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
     for (const t of themes) {
-        if (t.id === 'chrono') assert.equal(t.duration, 7000, '星巡りの刻は約7秒の3幕（契約の上限 10000 以内）');
-        else {
+        if (['chrono', 'tarot', 'pop'].includes(t.id)) {
+            assert.equal(t.duration, 7000, `${t.id}: 約7秒の3幕（契約の上限 10000 以内）`);
+            assert.equal(t.holdsForTap, true, `${t.id}: 7秒にしてよいのは待機するテーマだけ（待機しないテーマは controller が5秒で打ち切る）`);
+        } else {
             assert.ok(t.duration >= 3000 && t.duration <= 5000, `${t.id}: ${t.duration}`);
-            const was = { tarot: 4600, wamodern: 4600, pop: 4200, fever: 4820 }[t.id];
-            assert.equal(t.duration, was, `${t.id}: 他の4テーマの時間は今までと同じ`);
+            const was = { wamodern: 4600, fever: 4820 }[t.id];
+            assert.equal(t.duration, was, `${t.id}: 和モダン・フィーバーの時間は今までと同じ`);
         }
         assert.ok(t.duration >= StageThemes.MIN_DURATION && t.duration <= StageThemes.MAX_DURATION, `${t.id}: 契約の範囲`);
         assert.equal(typeof t.play, 'function');

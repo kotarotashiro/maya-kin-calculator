@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, '..');
 test('r1) 同梱の three.min.js に、ポップが使う API が全部入っている（コードの THREE.* と .メソッド名を拾って照合）', () => {
     const vendor = fs.readFileSync(path.join(ROOT, 'js/vendor/three.min.js'), 'utf8');
     const used = new Set();
-    ['js/stage/themes/pop-3d.js', 'js/stage/themes/pop-3d-medal.js'].forEach((f) => {
+    ['js/stage/themes/pop-3d.js', 'js/stage/themes/pop-3d-medal.js', 'js/stage/themes/pop-3d-crowd.js', 'js/stage/themes/pop-3d-motion.js'].forEach((f) => {
         for (const m of read(f).matchAll(/THREE\.([A-Z][A-Za-z0-9]+)/g)) used.add(m[1]);
     });
     ['compileAsync', 'initTexture', 'setViewOffset', 'forceContextLoss', 'fromScene', 'setPixelRatio', 'toneMappingExposure', 'iridescence', 'clearcoat', 'emissiveMap', 'instanceMatrix', 'setMatrixAt'].forEach((n) => used.add(n));
@@ -72,6 +72,31 @@ test('r4) 最初のフレームを描く前に安全タイマーが来たら、�
     assert.equal(A.c.render, 0);
     assert.equal(A.logs.rendered, '114');
     proto.compileAsync = orig;
+});
+
+test('r4b) 準備の途中（最初のフレームの前）に resize・scroll が来ても描かない。原点のカプセルも仮の表（文字なし）も出ない。表の面は隠れたまま。最初のフレームのあとは従来どおり描く', async () => {
+    const W = makePopWorld({});
+    let reached = false;
+    W.sb.THREE.WebGLRenderer.prototype.compileAsync = function () { reached = true; return new Promise(() => {}); }; // 場面はできたが、最初のフレームはまだ（準備が終わらない）
+    const s = start(W);
+    await until(W, () => reached, false, 3000);
+    assert.ok(reached && W.c.render === 0);
+    const front = W.c.groups.find((g) => g.children.length === 5).children[4].children[3];
+    assert.equal(front.visible, false, '表の面は、最初のフレームの前から隠れている');
+    const z = W.c.setSize;
+    for (const type of ['resize', 'orientationchange', 'scroll']) W.c.winHandlers[type].slice().forEach((f) => f({}));
+    await step(W, 40, false);
+    assert.ok(W.c.setSize > z, 'layout は走る');
+    assert.equal(W.c.render, 0, '準備の途中では描かない');
+    s.ac.abort(); await flush(); await step(W, 700, false);
+    assertCleaned(W, '準備中の resize');
+    // 最初のフレームを描いたあとは、resize のたびにすぐ描く（r2）
+    const X = makePopWorld({});
+    const sx = start(X);
+    await until(X, () => X.c.render >= 3, true);
+    const n = X.c.render; X.c.winHandlers.resize.slice().forEach((f) => f({}));
+    assert.equal(X.c.render, n + 1, 'フレームのあとは resize で1回描く');
+    sx.ac.abort(); await flush(); await step(X, 50, true);
 });
 
 const lose = (A) => A.c.canvases.filter((x) => x.className === 'pp3d-canvas').forEach((cv) => (cv.handlers.webglcontextlost || []).forEach((f) => f({ preventDefault() {} })));

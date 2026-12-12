@@ -8,15 +8,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeWorld, step, until, start, assertCleaned, assertHoldCleaned, flush } = require('./helpers/tarot-world');
 
-test('a) 通しで流すと 4600ms 付近で終わり、phase が順に1回ずつ通知され、後始末される', async () => {
+test('a) 通しで流すと 7000ms 付近で終わり、phase が順に1回ずつ通知され、後始末される', async () => {
     const W = makeWorld({});
     const s = start(W);
     await until(W, () => s.out.done, true);
     assert.ok(s.out.ok);
-    assert.ok(s.out.ms >= 4600 && s.out.ms <= 4700, 'ms=' + s.out.ms);
-    assert.deepEqual(s.phases.map((p) => p[0]), ['descend', 'gather', 'flip', 'linger', 'shimmer']);
+    assert.ok(s.out.ms >= 7000 && s.out.ms <= 7100, 'ms=' + s.out.ms);
+    assert.deepEqual(s.phases.map((p) => p[0]), ['shuffle', 'pick', 'gather', 'hush', 'flip', 'linger', 'shimmer']);
     assert.ok(s.phases.every((p) => p[1] === true));
-    assert.ok(W.c.render > 100 && W.c.compileAsync === 1);
+    assert.ok(W.c.render > 150 && W.c.compileAsync === 1);
     assert.equal(W.c.rendererOpts.failIfMajorPerformanceCaveat, true);
     assertCleaned(W, '通し');
     assert.ok(W.c.mat > 0 && W.c.geo > 0 && W.c.tex > 0 && W.c.rt === 1, 'Material・Geometry・Texture・環境マップが dispose される');
@@ -76,32 +76,35 @@ test('b4) 描画の途中（rAF）で abort: 後始末が1回ずつ、以後は�
     assertCleaned(W, '描画中');
 });
 
-test('c) rAF が一度も呼ばれなくても、安全タイマーで 4600〜4700ms に終わる（準備に時間がかかっても同じ）', async () => {
+test('c) rAF が一度も呼ばれなくても、安全タイマーで 7000〜7100ms に終わる（準備に時間がかかっても同じ）', async () => {
     for (const imageMs of [20, 900]) {
         const W = makeWorld({ imageMs });
         const s = start(W);
         await until(W, () => s.out.done, false);
         assert.ok(s.out.ok, 'imageMs=' + imageMs);
-        assert.ok(s.out.ms >= 4600 && s.out.ms <= 4700, `imageMs=${imageMs} ms=${s.out.ms}`);
+        assert.ok(s.out.ms >= 7000 && s.out.ms <= 7100, `imageMs=${imageMs} ms=${s.out.ms}`);
         assertCleaned(W, 'safety ' + imageMs);
     }
 });
 
-test('d) 準備中に画像待ちが長引いても、期限は最初から数える（4700ms を越えない）', async () => {
+test('d) 準備中に画像待ちが長引いても、期限は最初から数える（7100ms を越えない）', async () => {
     const W = makeWorld({ imageMs: 5000 }); // 画像が来ない
     const s = start(W);
     await until(W, () => s.out.done, true);
-    assert.ok(s.out.ms <= 4700, 'ms=' + s.out.ms);
+    assert.ok(s.out.ms <= 7100, 'ms=' + s.out.ms);
 });
 
 test('e) フレームが飛んで複数の phase を越えたら、全部通知するが latest は最後の1つだけ', async () => {
     const W = makeWorld({});
     const s = start(W);
-    await until(W, () => W.c.render === 1, false); // 最初のフレームは準備の直後に1枚描かれる（descend だけ）
-    assert.deepEqual(s.phases, [['descend', true]]);
-    W.w.t += 2500; // 次のフレームまでに 2.5 秒飛ぶ
+    await until(W, () => W.c.render === 1, false); // 最初のフレームは準備の直後に1枚描かれる（shuffle だけ）
+    assert.deepEqual(s.phases, [['shuffle', true]]);
+    W.w.t += 3500; // 次のフレームまでに 3.5 秒飛ぶ（選ぶ・満ちるを越える）
     await step(W, 0, true);
-    assert.deepEqual(s.phases.slice(1), [['gather', false], ['flip', true]]);
+    assert.deepEqual(s.phases.slice(1), [['pick', false], ['gather', true]]);
+    W.w.t += 1600; // さらに飛んで 溜め・めくるを越える
+    await step(W, 0, true);
+    assert.deepEqual(s.phases.slice(3), [['hush', false], ['flip', true]]);
     s.ac.abort(); await flush(); await step(W, 50, false);
 });
 
@@ -142,17 +145,17 @@ test('h) isSupported: 判定用の文脈に failIfMajorPerformanceCaveat を付�
     assert.equal(W.sb.StageTarot3D.isSupported(), false);
 });
 
-// ---- 待機（onHold を渡すと、4600ms で閉じずに「タップして鑑定結果を見る」で待つ） ----
+// ---- 待機（onHold を渡すと、7000ms で閉じずに「タップして鑑定結果を見る」で待つ） ----
 const tap = async (W, target) => { W.c.docHandlers.click.slice().forEach((f) => f({ target: target || { closest: () => null } })); await flush(); };
 const key = async (W, k, target) => { (W.c.docHandlers.keydown || []).slice().forEach((f) => f({ key: k, target: target || { tagName: 'BODY' }, preventDefault() { W.c.prevented = (W.c.prevented || 0) + 1; } })); await flush(); };
 const hold = (W, extra) => { const h = { begun: 0 }; return Object.assign(start(W, Object.assign({ onHold: () => { h.begun++; } }, extra)), { h }); };
 const wait = async (W, ms, raf) => { for (let i = 0; i < ms / 16; i++) await step(W, 16, raf); };
 
-test('h1) 待機: 4600ms で onHold が1回呼ばれ、終わらずにカードが残る。60秒進めても打ち切られず、描き続ける。ボタンにフォーカスが移る', async () => {
+test('h1) 待機: 7000ms で onHold が1回呼ばれ、終わらずにカードが残る。60秒進めても打ち切られず、描き続ける。ボタンにフォーカスが移る', async () => {
     const W = makeWorld({});
     const s = hold(W);
     await until(W, () => s.h.begun === 1, true);
-    assert.ok(W.w.t - s.t0 >= 4600 && W.w.t - s.t0 <= 4700);
+    assert.ok(W.w.t - s.t0 >= 7000 && W.w.t - s.t0 <= 7100);
     assert.equal(s.out.done, false);
     const btn = W.c.buttons[0];
     assert.equal(btn.tagName, 'BUTTON');
@@ -244,11 +247,13 @@ test('h6) 待機中に WebGL の文脈が失われたら、AbortError ではな�
     assertHoldCleaned(W, '文脈喪失');
 });
 
-test('h7) rAF が止まっていても（裏のタブなど）、安全タイマーで待機に入る。待機に入れなければ（準備が間に合わない）従来どおり終わる', async () => {
+test('h7) 最初のフレームを描いたあと rAF が止まっても（裏のタブなど）、安全タイマーで待機に入る。待機に入れなければ（準備が間に合わない）従来どおり終わる', async () => {
     const W = makeWorld({});
     const s = hold(W);
+    await wait(W, 500, true); // 最初のフレームは描いた（これが待機に入る条件）
+    assert.ok(W.c.render > 0);
     await until(W, () => s.h.begun === 1, false);
-    assert.ok(W.w.t - s.t0 >= 4600 && W.w.t - s.t0 <= 4700);
+    assert.ok(W.w.t - s.t0 >= 7000 && W.w.t - s.t0 <= 7100);
     await step(W, 60000, false);
     assert.equal(s.out.done, false);
     await step(W, 400, false); await tap(W);
@@ -260,6 +265,20 @@ test('h7) rAF が止まっていても（裏のタブなど）、安全タイマ
     const sx = hold(X);
     await until(X, () => sx.out.done, false);
     assert.ok(sx.out.ok && sx.h.begun === 0, '待機に入らず終わる');
+});
+
+test('h7b) 最初のフレームを描く前に安全タイマーが来たら（準備が7秒を越えた低速端末）、空の待機（ボタンだけ）にせず、待機に入らず終わって結果へ進む', async () => {
+    const W = makeWorld({});
+    W.sb.THREE.WebGLRenderer.prototype.compileAsync = function () { return new Promise(() => {}); }; // 準備が終わらない
+    const s = hold(W);
+    await until(W, () => s.out.done, true, 9000);
+    assert.ok(s.out.ok);
+    assert.equal(s.h.begun, 0, '待機に入らない');
+    assert.equal((W.c.buttons || []).length, 0, '空の待機（ボタンだけ）にならない');
+    assert.equal(W.c.render, 0, '1枚も描いていない');
+    assert.ok(W.w.t - s.t0 >= 7000 && W.w.t - s.t0 <= 7100, 'ms=' + (W.w.t - s.t0));
+    await step(W, 700, false);
+    assertCleaned(W, '描く前に期限');
 });
 
 test('h8) 待機: ポインターに合わせてカードがごくわずかに傾く（最大およそ5〜6度）', async () => {

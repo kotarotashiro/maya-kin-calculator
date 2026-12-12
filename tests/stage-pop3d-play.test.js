@@ -7,14 +7,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makePopWorld, step, until, start, assertCleaned, assertHoldCleaned, flush, fire, tap, undisposed } = require('./helpers/pop-world');
 
-const PHASES = ['drop', 'land', 'shake', 'shake2', 'shake3', 'open', 'prize', 'linger', 'shimmer'];
+const PHASES = ['crank', 'crank2', 'gachan', 'drop', 'land', 'bounce2', 'bounce3', 'shake', 'shake2', 'shake3', 'feint', 'tilt', 'swell', 'open', 'prize', 'linger', 'shimmer'];
 
-test('a) 通しで流すと 4200ms 付近で終わり、phase が順に1回ずつ通知され、全部 dispose される', async () => {
+test('a) 通しで流すと 7000ms 付近で終わり、phase が順に1回ずつ通知され、全部 dispose される', async () => {
     const W = makePopWorld({});
     const s = start(W);
     await until(W, () => s.out.done, true);
     assert.ok(s.out.ok);
-    assert.ok(s.out.ms >= 4200 && s.out.ms <= 4300, 'ms=' + s.out.ms);
+    assert.ok(s.out.ms >= 7000 && s.out.ms <= 7100, 'ms=' + s.out.ms);
     assert.deepEqual(s.phases.map((p) => p[0]), PHASES);
     assert.ok(s.phases.every((p) => p[1] === true));
     assert.ok(W.c.render > 100 && W.c.compileAsync === 1);
@@ -23,7 +23,7 @@ test('a) 通しで流すと 4200ms 付近で終わり、phase が順に1回ず�
     assertCleaned(W, '通し');
     assert.ok(W.c.tracked.length > 20 && undisposed(W) === 0, 'Geometry・Material・Texture が全部 dispose される（残り ' + undisposed(W) + '）');
     assert.ok(W.c.rt === 1, '環境マップ');
-    assert.equal(W.c.inst, 2, 'InstancedMesh（紙吹雪・星）も解放される');
+    assert.equal(W.c.inst, 4, 'InstancedMesh（紙吹雪・星・奥の玉の上下）も解放される');
     assert.ok(W.c.canvases.some((cv) => cv.className === 'pp3d-canvas'));
 });
 
@@ -68,10 +68,10 @@ test('b3) 描画の途中（rAF）で abort: 後始末が1回ずつ、以後は�
     assert.equal(undisposed(W), 0);
 });
 
-test('b4) 開封のさなか（2.3秒）の abort でも後始末が1回ずつ。すでに abort 済みの signal では何も作らない', async () => {
+test('b4) 開封のさなか（5.2秒）の abort でも後始末が1回ずつ。すでに abort 済みの signal では何も作らない', async () => {
     const W = makePopWorld({});
     const s = start(W);
-    await until(W, () => W.w.t - s.t0 >= 2300, true);
+    await until(W, () => W.w.t - s.t0 >= 5200, true);
     s.ac.abort(); await flush();
     assert.equal(s.out.err.name, 'AbortError');
     assertCleaned(W, '開封中');
@@ -84,13 +84,13 @@ test('b4) 開封のさなか（2.3秒）の abort でも後始末が1回ずつ�
     assert.equal(X.stageEl.children.length, 0);
 });
 
-test('c) rAF が一度も呼ばれなくても、安全タイマーで 4200〜4300ms に終わる（準備に時間がかかっても同じ）', async () => {
+test('c) rAF が一度も呼ばれなくても、安全タイマーで 7000〜7100ms に終わる（準備に時間がかかっても同じ）', async () => {
     for (const imageMs of [20, 900]) {
         const W = makePopWorld({ imageMs });
         const s = start(W);
         await until(W, () => s.out.done, false);
         assert.ok(s.out.ok, 'imageMs=' + imageMs);
-        assert.ok(s.out.ms >= 4200 && s.out.ms <= 4300, `imageMs=${imageMs} ms=${s.out.ms}`);
+        assert.ok(s.out.ms >= 7000 && s.out.ms <= 7100, `imageMs=${imageMs} ms=${s.out.ms}`);
         assertCleaned(W, 'safety ' + imageMs);
     }
 });
@@ -99,10 +99,12 @@ test('d) フレームが飛んで複数の phase を越えたら、全部通知�
     const W = makePopWorld({});
     const s = start(W);
     await until(W, () => W.c.render === 1, false);
-    assert.deepEqual(s.phases, [['drop', true]]);
-    W.w.t += 2500;
+    assert.deepEqual(s.phases, [['crank', true]]);
+    W.w.t += 5200;
     await step(W, 0, true);
-    assert.deepEqual(s.phases.slice(1), [['land', false], ['shake', false], ['shake2', false], ['shake3', false], ['open', false], ['prize', true]]);
+    const rest = s.phases.slice(1);
+    assert.deepEqual(rest.map((p) => p[0]), PHASES.slice(1, PHASES.indexOf('prize') + 1), '5.2 秒まで飛んでも、通過した phase は全部通知する');
+    assert.deepEqual(rest.map((p) => p[1]), rest.map((p, i) => i === rest.length - 1), 'latest は最後の1つだけ');
     s.ac.abort(); await flush(); await step(W, 50, false);
 });
 
@@ -141,7 +143,7 @@ async function toHold(W, extra) {
 }
 const medalRot = (W) => W.c.groups.find((g) => g.children.length === 6).rotation;
 
-test('g1) 待機: 4.2 秒で onHold を呼んで終わらず、ボタン（pp-hold-btn・「タップして結果をみる」）が出る。30秒たっても進まない。タップで 450ms フェードして終わる', async () => {
+test('g1) 待機: 7 秒で onHold を呼んで終わらず、ボタン（pp-hold-btn・「タップして結果をみる」）が出る。30秒たっても進まない。タップで 450ms フェードして終わる', async () => {
     results.holds = 0;
     const W = makePopWorld({});
     const s = await toHold(W);
@@ -149,7 +151,7 @@ test('g1) 待機: 4.2 秒で onHold を呼んで終わらず、ボタン（pp-ho
     assert.equal(btn.textContent, 'タップして結果をみる');
     assert.ok(/is-abs/.test(btn.className) && !/tr-hold-btn/.test(btn.className));
     assert.equal(results.holds, 1);
-    assert.ok(W.w.t - s.t0 <= 4300, 'holdBegin は 4.3 秒以内: ' + (W.w.t - s.t0));
+    assert.ok(W.w.t - s.t0 <= 7100, 'holdBegin は 7.1 秒以内: ' + (W.w.t - s.t0));
     assert.ok(W.stageEl.classes.has('tr-holding'));
     for (let i = 0; i < 300; i++) await step(W, 100, true); // 30 秒
     assert.equal(s.out.done, false, '待機に時間制限は無い');
@@ -210,7 +212,7 @@ test('g4) 待機: 30 秒を超えたら描画を間引く（勝手には進め�
     s.ac.abort(); await flush();
 });
 
-test('g5) 待機の部品が作れず例外になっても、固まらずに終わる。待機の部品が無ければ onHold が来ても 4.2 秒で終わる', async () => {
+test('g5) 待機の部品が作れず例外になっても、固まらずに終わる。待機の部品が無ければ onHold が来ても 7 秒で終わる', async () => {
     results.holds = 0;
     const W = makePopWorld({});
     W.sb.StageTarotHold.create = () => { throw new Error('boom'); };
@@ -223,7 +225,7 @@ test('g5) 待機の部品が作れず例外になっても、固まらずに終�
     X.sb.StageTarotHold = undefined;
     const sx = start(X, { onHold: () => { results.holds++; } });
     await until(X, () => sx.out.done, true, 9000);
-    assert.ok(sx.out.ok && sx.out.ms <= 4300);
+    assert.ok(sx.out.ok && sx.out.ms <= 7100);
     assert.equal(results.holds, 1, '待機できないので onHold は呼ばない');
     assert.equal((X.c.buttons || []).length, 0);
 });
@@ -245,12 +247,12 @@ test('n) ネタバレ防止: 開封前のメダルは裏（rotation.y=π）・�
     const grp = W.c.groups.find((g) => g.children.length === 6);
     const front = grp.children[3];
     const pre = [], post = [];
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 500; i++) {
         await step(W, 16, true);
         const t = (W.w.t - s.t0) / 1000;
-        if (t < 2.1) pre.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible });
-        else if (t < 2.14) post.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible, t });
-        if (t > 2.15) break;
+        if (t < 4.95) pre.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible });
+        else if (t < 4.99) post.push({ ry: grp.rotation.y, rx: grp.rotation.x, y: grp.position.y, vis: front.visible, t });
+        if (t > 5.0) break;
     }
     assert.ok(pre.length > 100, '開封前を十分に見た: ' + pre.length);
     assert.ok(pre.every((q) => Math.abs(q.ry - Math.PI) < 1e-9 && Math.abs(q.rx - 0.18) < 1e-9), '開封前は裏向き・x=0.18');
@@ -258,7 +260,7 @@ test('n) ネタバレ防止: 開封前のメダルは裏（rotation.y=π）・�
     assert.ok(pre.every((q) => q.vis === false), '開封前は表の面を描かない');
     assert.ok(post.length >= 1 && post[0].vis === true, '開封で表の面が出る');
     assert.ok(Math.abs(post[0].ry - Math.PI) < 0.3 && Math.abs(post[0].rx - 0.18) < 0.05 && Math.abs(post[0].y - 0.18) < 0.07, '開封の瞬間は開封前の姿勢から続く（飛ばない）');
-    await until(W, () => W.w.t - s.t0 >= 3500, true);
+    await until(W, () => W.w.t - s.t0 >= 6200, true);
     const turn = (grp.rotation.y % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
     assert.ok(Math.min(turn, Math.PI * 2 - turn) < 0.2, '余韻のころには表が正面: ' + grp.rotation.y);
     s.ac.abort(); await flush(); await step(W, 50, false);

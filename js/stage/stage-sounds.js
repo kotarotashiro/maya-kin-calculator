@@ -36,6 +36,29 @@
         }
     });
 
+    // 約7秒の3幕（切る → 選ぶ → 満ちる → 溜め（4.6〜4.95 秒は無音）→ めくる）。どの音も静かに。満ちる音は 1.6 秒で収まり、溜めに食い込まない
+    def('riffle', (a) => { // 第1幕: カードをゆっくり切る気配（紙のかすかな擦れる音と、低くやわらかい2音）。2.0 秒までに収まる
+        for (let i = 0; i < 9; i++) {
+            a.noise({ at: 0.15 + i * 0.19 + (i % 2) * 0.02, dur: 0.05, gain: 0.03, filter: 'bandpass', freq: 3200 + (i % 3) * 500, q: 0.9 });
+        }
+        a.tone({ freq: 392, dur: 1.7, gain: 0.04, attack: 0.25 });
+        a.tone({ freq: 587.33, dur: 1.4, gain: 0.025, at: 0.3, attack: 0.3 });
+    });
+    def('harprise', (a) => { // 第2幕: ハープが上がっていく（2段で強まる）。最後の音も 1.6 秒までに消え、溜めは無音
+        const NOTES = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+        const AT = [0, 0.2, 0.4, 0.6, 0.82, 1.02, 1.2];
+        NOTES.forEach((f, i) => {
+            const stage2 = i >= 4;
+            a.tone({ freq: f, dur: i === NOTES.length - 1 ? 0.38 : 0.4, gain: stage2 ? 0.1 : 0.065, at: AT[i], attack: 0.004 });
+            if (stage2) a.tone({ freq: f * 2, dur: 0.3, gain: 0.025, at: AT[i] });
+        });
+    });
+    def('bellchord', (a) => { // めくる瞬間: ベルを3つ重ねた和音（長く静かに消える）
+        [784, 987.77, 1318.5].forEach((f) => {
+            [[1, 0.11, 2.4], [2.01, 0.045, 1.5], [2.76, 0.03, 1.0]].forEach((p) => a.tone({ freq: f * p[0], gain: p[1], dur: p[2], attack: 0.003 }));
+        });
+    });
+
     // ---- wamodern: 鈴・拍子木・落款 ----
     def('suzu', (a) => {
         [[1, 0.1], [2.76, 0.07], [5.4, 0.04], [8.9, 0.02]].forEach((p, i) => {
@@ -65,9 +88,30 @@
             a.tone({ freq: 240 + (i % 2) * 60, type: 'square', dur: 0.05, gain: 0.05, at: i * 0.07 });
         }
     });
-    def('pon', (a) => {
-        a.tone({ freq: 280, freqEnd: 760, dur: 0.22, gain: 0.35, attack: 0.002 });
-        a.tone({ freq: 1200, dur: 0.18, gain: 0.08, at: 0.03 });
+    def('pon', (a, o) => { // o.vol（0〜1）で小さくできる（玉が弾むたびに小さく）。省略は 1
+        const v = o.vol === undefined ? 1 : Math.min(1, Math.max(0, Number(o.vol) || 0));
+        a.tone({ freq: 280, freqEnd: 760, dur: 0.22, gain: 0.35 * v, attack: 0.002 });
+        a.tone({ freq: 1200, dur: 0.18, gain: 0.08 * v, at: 0.03 });
+    });
+    def('crank', (a, o) => { // 第1幕: ハンドルを回す「ガリ…」。細かい刻み（step 2 は少し長く高く）
+        const n = o.step === 2 ? 5 : 4;
+        for (let i = 0; i < n; i++) {
+            a.noise({ at: i * 0.045, dur: 0.03, gain: 0.09, filter: 'bandpass', freq: 1700 + i * 160, q: 1.5 });
+            a.tone({ freq: 130 + i * 18, type: 'square', dur: 0.03, gain: 0.03, at: i * 0.045, attack: 0.001 });
+        }
+    });
+    def('gachan', (a) => { // ハンドルが回りきる「ガチャン」（重いカチッと低い響き）
+        a.noise({ dur: 0.07, gain: 0.28, filter: 'bandpass', freq: 1500, q: 0.9 });
+        a.tone({ freq: 170, freqEnd: 70, dur: 0.22, gain: 0.32, attack: 0.002 });
+        a.tone({ freq: 900, freqEnd: 600, type: 'triangle', dur: 0.12, gain: 0.07, at: 0.02, attack: 0.002 });
+    });
+    def('koto', (a) => { // フェイントのあと、玉が「コトッ」と小さく傾く（ごく小さく）
+        a.tone({ freq: 420, freqEnd: 300, type: 'triangle', dur: 0.07, gain: 0.07, attack: 0.001 });
+        a.noise({ dur: 0.02, gain: 0.05, filter: 'highpass', freq: 2500 });
+    });
+    def('swell', (a) => { // 溜め: 短く上がっていく音（0.25 秒。開封の直前に最高になる）
+        a.tone({ freq: 330, freqEnd: 1100, dur: 0.25, gain: 0.07, attack: 0.02 });
+        a.tone({ freq: 660, freqEnd: 2200, type: 'triangle', dur: 0.23, gain: 0.03, attack: 0.02 });
     });
     def('picopico', (a, o) => {
         const base = o.base || 523.25;

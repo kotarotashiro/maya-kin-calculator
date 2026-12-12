@@ -9,6 +9,8 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+/** 3D 版を動かすのに読むファイル（stage.html と同じ順） */
+const TAROT_FILES = ['js/stage/themes/tarot-3d-face.js', 'js/stage/themes/tarot-3d-hold.js', 'js/stage/themes/tarot-3d-motion.js', 'js/stage/themes/tarot-3d-deck.js', 'js/stage/themes/tarot-3d-dust.js', 'js/stage/themes/tarot-3d.js'];
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
 function makeThree(c) {
@@ -23,7 +25,7 @@ function makeThree(c) {
     class Group extends Obj { constructor() { super(); c.groups = (c.groups || []).concat(this); } }
     class Geo { constructor() { this.attributes = {}; } setAttribute(n, a) { this.attributes[n] = a; } dispose() { c.geo++; } }
     class Tex { constructor(img) { this.image = img; this.offset = { x: 0, y: 0 }; } dispose() { c.tex++; } }
-    class Mat { constructor(o) { Object.assign(this, { opacity: 1, transparent: false }, o); } dispose() { c.mat++; } }
+    class Mat { constructor(o) { Object.assign(this, { opacity: 1, transparent: false, visible: true }, o); } dispose() { c.mat++; } }
     class Mesh extends Obj { constructor(g, m) { super(); this.geometry = g; this.material = m; } }
     class Sprite extends Obj { constructor(m) { super(); this.material = m; this.isSprite = true; } }
     class Light extends Obj { constructor() { super(); this.intensity = 1; } }
@@ -37,7 +39,7 @@ function makeThree(c) {
         }
         setPixelRatio() {} setClearColor() {} initTexture() {}
         setSize() { c.setSize++; }
-        render() { c.render++; }
+        render(sc, cam) { c.render++; c.scene = sc; c.cam = cam; }
         compile() { c.compile++; }
         dispose() { c.rDispose++; }
         forceContextLoss() { c.lose++; }
@@ -115,12 +117,12 @@ function makeWorld(opts) {
     };
     sb.THREE = makeThree(c);
     vm.createContext(sb);
-    ['js/stage/themes/tarot-3d-face.js', 'js/stage/themes/tarot-3d-hold.js', 'js/stage/themes/tarot-3d.js'].forEach((f) => vm.runInContext(read(f), sb, { filename: f }));
+    TAROT_FILES.forEach((f) => vm.runInContext(read(f), sb, { filename: f }));
     return { c, w, sb, stageEl };
 }
 
 /**
- * 実の stage-controller.js + tarot.js + tarot-3d.js + tarot-3d-hold.js を、偽の THREE・DOM・時計の上で通しで動かす。
+ * 実の stage-controller.js + tarot.js + tarot-3d*.js を、偽の THREE・DOM・時計の上で通しで動かす。
  * 画面の部品（StageUI・StageAudio・粒子）だけ偽物。opts.probeMs = isSupported の確認にかかる時間（低速端末の再現）
  */
 function makeApp(opts) {
@@ -212,4 +214,4 @@ function assertHoldCleaned(W, label) {
     (W.c.buttons || []).forEach((b) => { assert.equal(b.parentNode, null, label + ': 待機ボタンが除かれる'); assert.equal(b.listeners, 0, label + ': ボタンのリスナーが外れる'); });
 }
 
-module.exports = { makeWorld, makeApp, step, until, start, assertCleaned, assertHoldCleaned, flush, read };
+module.exports = { TAROT_FILES, makeWorld, makeApp, step, until, start, assertCleaned, assertHoldCleaned, flush, read };

@@ -122,5 +122,28 @@
         }, reg);
     }
 
-    root.StageTarotFace = { loadImage, loadFonts, fitLines, drawFront, glowTexture, solidTexture, streakTexture, PAPER };
+    /**
+     * 裏の模様が下から上へ灯っていくための帯（alphaMap 用）。縦方向だけの白→黒（下が白）。
+     * 使い方: texture.offset.y = 0.5 - 1.3 * 進み具合(0〜1)。0 で全部黒（灯らない）、1 で全部白（全部灯る）。ぼかしの幅はカードの高さの約 3 割
+     */
+    function sweepTexture(reg) {
+        return canvasTexture(4, 256, (g) => {
+            const gr = g.createLinearGradient(0, 0, 0, 256);
+            gr.addColorStop(0, '#000'); gr.addColorStop(0.5, '#000');
+            for (let i = 1; i < 10; i++) { const k = i / 10, v = Math.round(255 * k * k * (3 - 2 * k)); gr.addColorStop(0.5 + 0.3 * k, 'rgb(' + v + ',' + v + ',' + v + ')'); }
+            gr.addColorStop(0.8, '#fff'); gr.addColorStop(1, '#fff');
+            g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+        }, reg);
+    }
+
+    /** カードの縁のほのかな金の灯り（カードより周り 0.28 ずつ大きい板に貼る）。ぼかしは板の縁に届く前に消えるので、端で切れない */
+    function edgeTexture(reg) {
+        return canvasTexture(256, 356, (g) => {
+            g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,224,150,1)'; g.lineWidth = 3;
+            g.shadowColor = 'rgba(255,205,110,1)'; g.shadowBlur = 20;
+            for (let i = 0; i < 3; i++) { g.beginPath(); g.rect(28, 28, 200, 300); g.stroke(); }
+        }, reg);
+    }
+
+    root.StageTarotFace = { loadImage, loadFonts, fitLines, drawFront, glowTexture, solidTexture, streakTexture, sweepTexture, edgeTexture, PAPER };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
