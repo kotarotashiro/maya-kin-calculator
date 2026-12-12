@@ -1,7 +1,7 @@
 /**
  * 星巡りの刻の通しテスト（外部接続なし）。
  * 実の stage-controller.js + chrono.js + chrono-3d*.js + tarot-3d-hold.js を、偽の THREE・DOM・時計の上で動かし、
- * 「3D で演出 → 待機 → タップ → 結果画面」・年号カウンター・CSS 版への切り替え・低モーション・スキップ・controller が渡す生年月日・初期テーマを確かめる。
+ * 「3D で演出（約7秒の3幕）→ 待機 → タップ → 結果画面」・年号カウンター・字幕・音・CSS 版への切り替え・低モーション・スキップ・controller が渡す生年月日・初期テーマを確かめる。
  * 偽の世界は tests/helpers/chrono-world.js。
  */
 const test = require('node:test');
@@ -20,7 +20,7 @@ const NOW = new Date(2026, 11, 10); // 2026-12-10
 const mkInfo = (input, badge) => { const W = makeChronoCssWorld(); return W.sb.StageChrono.clockInfo({ now: NOW, input, result: { badge: badge || 'KIN 114' } }); };
 
 // ---------- 年号カウンターの計算 ----------
-test('a1) 年号: 今日 → 生年月日へ巻き戻り、3.0 秒でぴたりと止まる。表示は「2026 . 12 . 10」の形（月日は2桁）。最後は必ず入力どおり', () => {
+test('a1) 年号: 今日 → 生年月日へ巻き戻り、2.0 秒でぴたりと止まる。表示は「2026 . 12 . 10」の形（月日は2桁）。最後は必ず入力どおり', () => {
     const C = makeChronoCssWorld().sb.StageChrono;
     const info = mkInfo({ year: 1990, month: 12, day: 31 });
     assert.equal(C.clockAt(0, info), '2026 . 12 . 10');
@@ -28,7 +28,7 @@ test('a1) 年号: 今日 → 生年月日へ巻き戻り、3.0 秒でぴたり�
     const days = (str) => { const m = /^(\d{4}) \. (\d{2}) \. (\d{2})$/.exec(str); return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5; };
     let prev = Infinity;
     const trail = [];
-    for (let t = 0; t < 3.0; t += 0.05) {
+    for (let t = 0; t < 2.0; t += 0.05) {
         const s = C.clockAt(t, info);
         assert.match(s, DATE_RE);
         const d = days(s);
@@ -37,11 +37,11 @@ test('a1) 年号: 今日 → 生年月日へ巻き戻り、3.0 秒でぴたり�
         assert.ok(d >= days('1990 . 12 . 31') && d <= days('2026 . 12 . 10') && dt.getUTCDate() >= 1, '実在する日付: ' + s);
         trail.push(prev === Infinity ? 0 : prev - d); prev = d;
     }
-    for (const t of [3.0, 3.01, 3.6, 4.5, 9]) assert.equal(C.clockAt(t, info), '1990 . 12 . 31', 't=' + t);
-    // 加速 → 減速: 真ん中（1.8 秒ごろ）がいちばん速く、最初と最後は遅い
+    for (const t of [2.0, 2.01, 3.6, 5.2, 9]) assert.equal(C.clockAt(t, info), '1990 . 12 . 31', 't=' + t);
+    // 加速 → 減速: 真ん中（1.2 秒ごろ）がいちばん速く、最初と最後は遅い
     const step = (a, b) => days(C.clockAt(a, info)) - days(C.clockAt(b, info));
-    assert.ok(step(1.75, 1.85) > step(0.05, 0.15) * 3 && step(1.75, 1.85) > step(2.85, 2.95) * 3, '真ん中が速い');
-    assert.ok(step(2.9, 2.99) < step(1.5, 1.59), '止まる直前はゆっくり');
+    assert.ok(step(1.15, 1.25) > step(0.05, 0.15) * 3 && step(1.15, 1.25) > step(1.85, 1.95) * 3, '真ん中が速い');
+    assert.ok(step(1.9, 1.99) < step(1.0, 1.09), '止まる直前はゆっくり');
 });
 
 test('a2) 年号: 文字列の入力（フォームの値）でも2桁ゼロ埋め。範囲外・数にならない入力は「入力なし」として扱う', () => {
@@ -54,15 +54,14 @@ test('a2) 年号: 文字列の入力（フォームの値）でも2桁ゼロ埋�
     assert.equal(C.normInput({ year: '1990', month: '8', day: '5' }).y, 1990);
 });
 
-test('a3) 年号: 入力が無いときは、年だけ巻き戻して 3.0 秒で KIN 番号。3.0 秒より前に KIN は出さない。今日は ctx.now で差し替えられる', () => {
+test('a3) 年号: 入力が無いときは、年だけ巻き戻して 2.0 秒で止まる（KIN 番号は出さない）。今日は ctx.now で差し替えられる', () => {
     const C = makeChronoCssWorld().sb.StageChrono;
     const info = mkInfo(undefined, 'KIN 247');
     assert.equal(C.clockAt(0, info), '2026');
     const ys = [];
-    for (let t = 0; t < 3.0; t += 0.1) { const s = C.clockAt(t, info); assert.match(s, /^\d{4}$/); assert.ok(!/KIN/.test(s), '3.0 秒より前に KIN は出ない'); ys.push(+s); }
+    for (let t = 0; t < 2.0; t += 0.1) { const s = C.clockAt(t, info); assert.match(s, /^\d{4}$/); ys.push(+s); }
     assert.ok(ys.every((y, i) => i === 0 || y <= ys[i - 1]) && ys[ys.length - 1] < 2000, '年は戻る: ' + ys.slice(-3));
-    assert.equal(C.clockAt(3.0, info), 'KIN 247');
-    assert.equal(C.clockAt(4.0, info), 'KIN 247');
+    for (const t of [2.0, 4.0, 5.1, 7]) assert.equal(C.clockAt(t, info), '1986', 't=' + t + ': 止まった年のまま。5.2 秒の誕生より前に KIN 番号は出さない');
     // 今日の差し替え: Date でもミリ秒でも
     const W = makeChronoCssWorld();
     assert.equal(W.sb.StageChrono.clockAt(0, W.sb.StageChrono.clockInfo({ now: new Date(2031, 0, 2), input: { year: 1990, month: 1, day: 1 }, result: { badge: 'K' } })), '2031 . 01 . 02');
@@ -72,10 +71,10 @@ test('a3) 年号: 入力が無いときは、年だけ巻き戻して 3.0 秒で
 });
 
 // ---------- 通し（3D） ----------
-test('p1) 通し: 3D で流れて年号が巻き戻り、3.0 秒で生年月日に止まって光り、3.6 秒で消える。待機に入り、タップで 450ms フェードして結果画面へ。後始末が全部済む', async () => {
+test('p1) 通し: 3D で流れて年号が巻き戻り、2.0 秒で生年月日に止まって光る。字幕は幕ごとに変わり、4.85 秒（溜め）に字幕が、6.0 秒に年号が消える。7.0 秒に待機に入り、タップで 450ms フェードして結果画面へ。溜めは無音。後始末が全部済む', async () => {
     const A = makeChronoApp({});
     const calls = [];
-    A.sb.StageAudio.play = (n, o) => { calls.push([n, o && o.freq]); return true; };
+    A.sb.StageAudio.play = (n, o) => { calls.push([n, o, A.w.t]); return true; };
     const o = A.run(INPUT);
     const t0 = A.w.t;
     await until(A, () => secs(A, t0) >= 1.0 && A.c.render > 5, true, 9000);
@@ -85,17 +84,24 @@ test('p1) 通し: 3D で流れて年号が巻き戻り、3.0 秒で生年月日�
     assert.match(clock.textContent, DATE_RE);
     const at1 = clock.textContent;
     assert.notEqual(at1, '1990 . 12 . 31', '1 秒ではまだ巻き戻しの途中');
+    assert.equal(cap.textContent, '1990年12月31日。あなたが生まれた夜へ', '字幕の主語は「あなた」。入力の日付が入る');
     assert.ok(!clock.classes.has('is-glow'));
-    await until(A, () => secs(A, t0) >= 2.0, true, 9000);
-    assert.ok(clock.textContent < at1, '日付は戻っている: ' + at1 + ' → ' + clock.textContent);
-    assert.equal(cap.textContent, '生まれた日の星へ、近づいています');
-    await until(A, () => secs(A, t0) >= 3.1, true, 9000);
-    assert.equal(clock.textContent, '1990 . 12 . 31');
-    assert.ok(clock.classes.has('is-glow') && !clock.classes.has('is-hide'), '3.0 秒でぴたりと止まって光る');
-    await until(A, () => secs(A, t0) >= 3.8, true, 9000);
-    assert.ok(clock.classes.has('is-hide') && cap.classes.has('is-hide'), '3.6 秒で静かに消える');
+    await until(A, () => secs(A, t0) >= 2.1, true, 9000);
+    assert.ok(clock.textContent < at1 || clock.textContent === '1990 . 12 . 31', '日付は戻っている: ' + at1 + ' → ' + clock.textContent);
+    assert.equal(clock.textContent, '1990 . 12 . 31', '2.0 秒でぴたりと止まる');
+    assert.ok(clock.classes.has('is-glow') && !clock.classes.has('is-hide'), '止まって光る');
+    assert.equal(cap.textContent, '20の紋章から、あなたの印を');
+    await until(A, () => secs(A, t0) >= 3.5, true, 9000);
+    assert.equal(cap.textContent, '13の音から、あなたの響きを');
+    await until(A, () => secs(A, t0) >= 4.7, true, 9000);
+    assert.ok(!cap.classes.has('is-hide'), '4.85 秒の溜めまでは字幕が残る');
+    await until(A, () => secs(A, t0) >= 5.0, true, 9000);
+    assert.ok(cap.classes.has('is-hide') && !clock.classes.has('is-hide'), '溜めで字幕が消える（年号は残る）');
+    await until(A, () => secs(A, t0) >= 6.1, true, 9000);
+    assert.ok(clock.classes.has('is-hide'), '6.0 秒から年号が静かに消える');
     assert.equal(clock.textContent, '1990 . 12 . 31');
     await until(A, () => !!A.holdBtn(), true, 9000);
+    assert.ok(secs(A, t0) >= 7.0 && secs(A, t0) < 7.2, '待機は 7.0 秒: ' + secs(A, t0));
     assert.equal(A.holdBtn().textContent, 'タップして鑑定結果を見る');
     assert.equal(A.app.getState().running, true);
     for (let i = 0; i < 300; i++) await step(A, 100, true);
@@ -108,19 +114,27 @@ test('p1) 通し: 3D で流れて年号が巻き戻り、3.0 秒で生年月日�
     assert.equal(A.logs.errors.length, 0, A.logs.errors.join('|'));
     assertHoldCleaned(A, '通し');
     assert.equal(undisposed(A), 0);
-    assert.deepEqual(calls.map((c) => c[0]), ['chime', 'rewind', 'bell', 'unison', 'sparkle', 'sparkle'], '音: 静かなチャイム・巻き戻し → 3.0 秒の和音 → きらめき');
-    assert.equal(calls[2][1], 523.25);
+    assert.deepEqual(calls.map((c) => c[0]), ['rewind', 'click', 'spin', 'click', 'count', 'click', 'unison', 'sparkle', 'sparkle'], '音: 巻き戻しの刻み → 各幕の止まる瞬間の「カチッ」3回（紋章は刻み、音は数える）→ 誕生の和音 → きらめき');
+    assert.deepEqual(calls.filter((c) => c[0] === 'click').map((c) => c[1].step), [1, 2, 3]);
+    // KIN 114: 紋章 = (113 % 20) + 1 = 14（光が 20 + 13 個の目印を渡る）、音 = (113 % 13) + 1 = 10（10 個の目盛り）
+    assert.equal(calls.find((c) => c[0] === 'spin')[1].times.length, 33);
+    assert.equal(calls.find((c) => c[0] === 'count')[1].times.length, 10);
+    const quiet = calls.filter((c) => (c[2] - t0) / 1000 > 4.7 && (c[2] - t0) / 1000 < 5.15);
+    assert.equal(quiet.length, 0, '溜め（4.85〜5.2 秒）は音が鳴らない: ' + quiet.map((c) => c[0]));
+    const birth = calls.find((c) => c[0] === 'unison');
+    assert.ok((birth[2] - t0) / 1000 >= 5.2 && (birth[2] - t0) / 1000 < 5.4, '和音は 5.2 秒の誕生');
 });
 
-test('p2) 通し: 入力が無い（生年月日が渡らない）ときも固まらず、年だけ巻き戻して 3.0 秒で KIN 番号が出る', async () => {
+test('p2) 通し: 入力が無い（生年月日が渡らない）ときも固まらず、年だけ巻き戻して止まる。字幕に日付は入らない。KIN 番号は年号に出さない', async () => {
     const A = makeChronoApp({});
     const o = A.run({ year: 'abc' });
     const t0 = A.w.t;
     await until(A, () => secs(A, t0) >= 1.0 && A.c.render > 5, true, 9000);
     const clock = el(A, 'ch3d-clock');
     assert.match(clock.textContent, /^\d{4}$/);
-    await until(A, () => secs(A, t0) >= 3.1, true, 9000);
-    assert.equal(clock.textContent, 'KIN 114');
+    assert.equal(el(A, 'ch3d-caption').textContent, 'あなたが生まれた夜へ');
+    await until(A, () => secs(A, t0) >= 5.1, true, 9000);
+    assert.equal(clock.textContent, String(new Date().getFullYear() - 40));
     await until(A, () => !!A.holdBtn(), true, 9000);
     await step(A, 400, true); // 待機に入った直後の 300ms は入力を受けない
     await tap(A);
@@ -161,10 +175,10 @@ test('p4) 通し: 低モーション設定のときは待機せず 3D も使わ�
     assert.equal(A.holdBtn(), undefined);
 });
 
-test('p5) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに負けずに待機に入る。3 秒かかるほど遅いと、6 秒以内に結果へ進む（固まらない）', async () => {
+test('p5) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに負けずに待機に入る（8.0 秒ごろ）。3 秒かかるほど遅いと、約 8.2 秒で打ち切られて結果へ進む（固まらない）', async () => {
     const A = makeChronoApp({ probeMs: 1000 });
     const o = A.run(INPUT);
-    await until(A, () => !!A.holdBtn() || o.done, true, 9000);
+    await until(A, () => !!A.holdBtn() || o.done, true, 12000);
     assert.ok(A.holdBtn(), '待機に入る');
     assert.equal(o.done, false);
     await step(A, 400, true);
@@ -173,14 +187,14 @@ test('p5) 通し: 準備に 1 秒かかる低速端末でも、打ち切りに�
     assert.equal(A.logs.rendered, '114');
     const B = makeChronoApp({ probeMs: 3000 });
     const ob = B.run(INPUT);
-    await until(B, () => ob.done, true, 9000);
+    await until(B, () => ob.done, true, 12000);
     assert.ok(ob.r.ok);
-    assert.ok(B.w.t - 1000 <= 6100, '6 秒以内に結果へ: ' + (B.w.t - 1000));
+    assert.ok(B.w.t - 1000 <= 8600, '8.2 秒前後で結果へ: ' + (B.w.t - 1000));
 });
 
 // ---------- CSS 演出（3D が使えない・失敗したとき） ----------
 for (const how of ['rendererThrows', 'noThree']) {
-    test('q) CSS 演出（' + how + '）: 回るリング＋年号の巻き戻し＋メダリオンの出現。3.0 秒より前は出ない。待機・タップで結果へ', async () => {
+    test('q) CSS 演出（' + how + '）: 3本のリングが外輪 → 中輪 → 内輪の順に止まり（カチッ）、5.2 秒にメダリオンが出る。5.2 秒より前は出ない。待機・タップで結果へ', async () => {
         const A = makeChronoApp(how === 'rendererThrows' ? { rendererThrows: true } : {});
         if (how === 'noThree') A.sb.THREE = undefined;
         const o = A.run(INPUT);
@@ -190,17 +204,20 @@ for (const how of ['rendererThrows', 'noThree']) {
         assert.equal(A.c.render, 0, '3D は描かない');
         assert.ok(wrap.children.some((x) => x.className === 'ch-rings') && wrap.children.some((x) => x.className === 'ch-medal'));
         const medal = wrap.children.find((x) => x.className === 'ch-medal');
+        const rings = wrap.children.find((x) => x.className === 'ch-rings').children;
+        assert.equal(rings.length, 3);
         assert.equal(medal.children.map((x) => x.textContent).join('|').includes('白い魔法使い'), true, 'メダリオンの文字は textContent で入る');
+        [2.0, 3.4, 4.6].forEach((sec, i) => assert.ok(Math.abs(parseFloat(wrap.style.props['--ch-d' + (i + 1)]) - sec) < 0.03, '外輪・中輪・内輪の止まる時刻: ' + wrap.style.props['--ch-d' + (i + 1)]));
         const pre = [];
-        await until(A, () => { if (secs(A, t0) < 2.9) pre.push(wrap.classes.has('is-reveal') || medal.attrs['aria-hidden'] !== 'true'); return secs(A, t0) >= 2.9; }, true, 9000);
-        assert.ok(pre.length > 3 && pre.every((v) => v === false), '3.0 秒より前はメダリオンを出さない（is-reveal が付かず、読み上げにも出ない aria-hidden）');
+        await until(A, () => { if (secs(A, t0) < 5.1) pre.push(wrap.classes.has('is-reveal') || medal.attrs['aria-hidden'] !== 'true'); return secs(A, t0) >= 5.1; }, true, 9000);
+        assert.ok(pre.length > 3 && pre.every((v) => v === false), '5.2 秒より前はメダリオンを出さない（is-reveal が付かず、読み上げにも出ない aria-hidden）');
         assert.ok(wrap.classes.has('is-start'));
-        await until(A, () => secs(A, t0) >= 3.2, true, 9000);
-        assert.ok(wrap.classes.has('is-reveal'), '3.0 秒でメダリオンが出る');
+        const clock = el(A, 'ch3d-clock'), cap = el(A, 'ch3d-caption');
+        assert.ok(clock.classes.has('is-glow') && cap.classes.has('is-hide'), '年号は止まって光り、字幕は溜めで消えている');
+        await until(A, () => secs(A, t0) >= 5.3, true, 9000);
+        assert.ok(wrap.classes.has('is-reveal'), '5.2 秒でメダリオンが出る');
         assert.equal(medal.attrs['aria-hidden'], undefined, '出たら読み上げにも出す');
-        const clock = el(A, 'ch3d-clock');
         assert.equal(clock.textContent, '1990 . 12 . 31', '年号は入力どおりで止まる');
-        assert.ok(clock.classes.has('is-glow'));
         await until(A, () => !!A.holdBtn(), true, 9000);
         assert.equal(A.holdBtn().textContent, 'タップして鑑定結果を見る');
         assert.ok(wrap.classes.has('is-hold') && clock.classes.has('is-hide'));
@@ -215,12 +232,31 @@ for (const how of ['rendererThrows', 'noThree']) {
     });
 }
 
+test('q1) CSS 演出: 「カチッ」の光（is-click）は外輪 2.0 秒 → 中輪 3.4 秒 → 内輪 4.6 秒の順に付く。字幕は3D と同じ幕ごとの文言', async () => {
+    const A = makeChronoApp({ rendererThrows: true });
+    A.run(INPUT);
+    const t0 = A.w.t;
+    await until(A, () => !!el(A, 'ch-wrap'), true, 3000);
+    const wrap = el(A, 'ch-wrap'), rings = wrap.children.find((x) => x.className === 'ch-rings').children, cap = el(A, 'ch3d-caption');
+    const lit = () => rings.map((r) => r.classes.has('is-click'));
+    assert.equal(cap.textContent, '1990年12月31日。あなたが生まれた夜へ');
+    await until(A, () => secs(A, t0) >= 1.9, true, 9000);
+    assert.deepEqual(lit(), [false, false, false]);
+    await until(A, () => secs(A, t0) >= 2.1, true, 9000);
+    assert.deepEqual(lit(), [true, false, false]); assert.equal(cap.textContent, '20の紋章から、あなたの印を');
+    await until(A, () => secs(A, t0) >= 3.5, true, 9000);
+    assert.deepEqual(lit(), [true, true, false]); assert.equal(cap.textContent, '13の音から、あなたの響きを');
+    await until(A, () => secs(A, t0) >= 4.7, true, 9000);
+    assert.deepEqual(lit(), [true, true, true]);
+    A.app.skip(); await until(A, () => A.logs.rendered === '114', true, 1000);
+});
+
 test('q2) CSS 演出: 時間がほとんど残っていなければ、メダリオンを出した状態で待機に入る。スキップ（abort）で即終わる。年号は最終の文字', async () => {
     const C = makeChronoCssWorld();
     const ac = new AbortController();
     let held = 0;
     const ctx = C.mkCtx(ac.signal, () => { held++; }, { input: { year: 1990, month: 12, day: 31 }, now: NOW });
-    const p = C.sb.StageChronoFallback.playCss(ctx, 4300);
+    const p = C.sb.StageChronoFallback.playCss(ctx, 6300);
     await new Promise((r) => setTimeout(r, 40)); // 段取りの待ちは実時間で 1ms
     const wrap = ctx.stageEl.children.find((x) => x.className === 'ch-wrap');
     assert.ok(wrap.classes.has('is-reveal') && wrap.classes.has('is-fast'));
@@ -228,11 +264,11 @@ test('q2) CSS 演出: 時間がほとんど残っていなければ、メダリ�
     assert.ok(C.buttons().some((b) => /ch-hold-btn/.test(b.className)));
     ac.abort(); await p;
     assert.ok(ctx.calls.includes('unison'));
-    // 待機が使えない（holdBegin なし）ときは、時間いっぱい演出して終わる
+    // 待機が使えない（holdBegin なし）ときは、時間いっぱい演出して終わる。音は 3D と同じ順（溜めは無音）
     const D = makeChronoCssWorld();
     const ctx2 = D.mkCtx(new AbortController().signal, null, { input: undefined });
     await D.sb.StageChronoFallback.playCss(ctx2, 0);
-    assert.deepEqual(ctx2.calls.slice(0, 2), ['chime', 'rewind']);
+    assert.deepEqual(ctx2.calls.filter((n) => n !== 'sparkle'), ['rewind', 'click', 'spin', 'click', 'count', 'click', 'unison']);
     assert.ok(ctx2.calls.includes('unison'));
 });
 
@@ -256,12 +292,12 @@ test('r1) controller は演出に生年月日（数値だけ）を渡す。形�
     assert.ok(!/chrono|input/.test(c.replace(/\/\*[\s\S]*?\*\//g, '')), 'stage-contract.js は変えていない（input を契約に足さない）');
 });
 
-test('r2) 登録: id・名前・説明・themeColor・演出時間 4500ms（契約の 3000〜5000）・待機あり。初期表示は chrono で、チップは先頭', () => {
+test('r2) 登録: id・名前・説明・themeColor・演出時間 7000ms（契約の 3000〜10000）・待機あり。初期表示は chrono で、チップは先頭', () => {
     const C = makeChronoCssWorld();
     const t = C.sb.StageThemes.get('chrono');
     assert.equal(t.id, 'chrono'); assert.equal(t.label, '星巡りの刻'); assert.equal(t.shortLabel, '星巡り');
     assert.equal(t.description, '星空が過去へ巻き戻り、生まれた瞬間の星が重なります。');
-    assert.equal(t.themeColor, '#070a18'); assert.equal(t.duration, 4500); assert.equal(t.holdsForTap, true);
+    assert.equal(t.themeColor, '#070a18'); assert.equal(t.duration, 7000); assert.equal(t.holdsForTap, true);
     assert.ok(t.duration >= C.sb.StageThemes.MIN_DURATION && t.duration <= C.sb.StageThemes.MAX_DURATION);
     // 初期テーマ: chrono.js を先に読み込んだ世界で controller を起こすと、保存が無ければ chrono から始まり、チップの先頭も chrono
     const W = W0.makeWorld(['js/stage/stage-contract.js', 'js/stage/stage-effects.js'], { matchMedia: () => ({ matches: false }) });
@@ -274,24 +310,36 @@ test('r2) 登録: id・名前・説明・themeColor・演出時間 4500ms（契�
     assert.equal(sb.document.body.dataset.theme, 'chrono');
 });
 
-test('r3) 音: 巻き戻し（rewind）と和音（unison）は登録され、静か（1音の大きさ 0.1 以下）で、有限の周波数だけを鳴らす', () => {
+test('r3) 音: 巻き戻し（rewind）・カチッ（click）・紋章のルーレットの刻み（spin）・音を数える（count）・和音（unison）は登録され、静か（1音の大きさ 0.1 以下）で、有限の周波数だけを鳴らす。演出の長さに収まる', () => {
     const recs = {};
     const sb = { StageAudio: { defineSound(n, f) { recs[n] = f; } } };
     sb.globalThis = sb; vm.createContext(sb);
     vm.runInContext(read('js/stage/stage-sounds.js'), sb, { filename: 'stage-sounds.js' });
-    for (const n of ['chime', 'bell', 'sparkle', 'rewind', 'unison']) assert.equal(typeof recs[n], 'function', n);
-    for (const n of ['rewind', 'unison']) {
-        const tones = [], noises = [];
-        recs[n]({ tone: (o) => tones.push(o), noise: (o) => noises.push(o), now: () => 0 }, {});
-        assert.ok(tones.length >= 4, n + ': 音が鳴る');
+    for (const n of ['chime', 'bell', 'sparkle', 'rewind', 'click', 'spin', 'count', 'unison']) assert.equal(typeof recs[n], 'function', n);
+    const rec = (n, o) => { const tones = [], noises = []; recs[n]({ tone: (x) => tones.push(x), noise: (x) => noises.push(x), now: () => 0 }, o || {}); return { tones, noises }; };
+    const quiet = (tones, n, max) => {
         assert.ok(tones.every((o) => Number.isFinite(o.freq) && o.freq > 0 && (o.gain === undefined || o.gain <= 0.1) && o.dur > 0), n + ': 静か・有限');
-        assert.ok(tones.every((o) => (o.at || 0) <= 2.0), n + ': 演出の長さに収まる');
-    }
+        assert.ok(tones.every((o) => (o.at || 0) + o.dur <= max), n + ': 長さに収まる');
+    };
+    const MK = (() => { const w = { globalThis: null }; w.globalThis = w; vm.createContext(w); vm.runInContext(read('js/stage/themes/chrono-3d-marks.js'), w); return w.StageChronoMarks; })();
+    const r = rec('rewind'); assert.ok(r.tones.length >= 10); quiet(r.tones, 'rewind', 2.0);
+    const gaps = r.tones.filter((o) => o.type === 'triangle').map((o) => o.at);
+    assert.ok(gaps[1] - gaps[0] < gaps[gaps.length - 1] - gaps[gaps.length - 2], '巻き戻しの刻みは、はじめは速く、止まる前にゆっくり');
+    const u = rec('unison'); assert.ok(u.tones.length >= 4); quiet(u.tones, 'unison', 2.3);
+    const c = rec('click', { step: 2 }); assert.ok(c.tones.length >= 3 && c.noises.length >= 1); quiet(c.tones, 'click', 0.5);
+    assert.ok(rec('click', { step: 3 }).tones[0].freq > rec('click', { step: 1 }).tones[0].freq, 'カチッは幕が進むほど少し高い');
+    assert.equal(rec('click', {}).tones.length, c.tones.length, 'step が無くても鳴る');
+    const sp = rec('spin', { times: MK.crossTimes(13).map((x) => x - 2.0) }); assert.equal(sp.tones.length, 33); quiet(sp.tones, 'spin', 1.4);
+    assert.ok(sp.tones[0].freq > sp.tones[32].freq, 'ルーレットの刻みはだんだん低く');
+    const ct = rec('count', { times: MK.tickTimes(10).map((x) => x - 3.4) }); assert.ok(ct.tones.length >= 10 && ct.tones.length <= 11); quiet(ct.tones, 'count', 1.6);
+    assert.equal(rec('spin', {}).tones.length, 0, '刻みの時刻が無ければ鳴らさない');
+    assert.equal(rec('count', { times: [NaN, -1, 5] }).tones.length, 0, '壊れた時刻は無視');
+    assert.equal(rec('count', { times: Array.from({ length: 40 }, (_, i) => i * 0.03) }).tones.length <= 14, true, '13 音まで');
 });
 
 test('r4) CSS: 待機ボタン（真鍮の二重線・focus-visible の輪）・年号・字幕・canvas・低モーション。画面端で切れる加算合成・ネオンは使わない', () => {
     const css = fs.readFileSync(path.join(ROOT, 'css/stage/theme-chrono-play.css'), 'utf8');
-    for (const sel of ['.ch3d-canvas', '.ch3d-clock', '.ch3d-caption', '.ch-hold-btn', '.ch-hold-btn:focus-visible', '.ch-hold-btn.is-abs', '.ch-wrap', '.ch-medal', '.ch-ring']) assert.ok(css.includes(sel), sel);
+    for (const sel of ['.ch3d-canvas', '.ch3d-clock', '.ch3d-caption', '.ch-hold-btn', '.ch-hold-btn:focus-visible', '.ch-hold-btn.is-abs', '.ch-wrap', '.ch-medal', '.ch-ring', '.ch-r1.is-click', '--ch-d1', '--ch-d2', '--ch-d3', '@keyframes chFlash']) assert.ok(css.includes(sel), sel);
     assert.ok(/\.ch-hold-btn:focus-visible\s*\{[^}]*outline:\s*[3-9]px solid/.test(css), 'focus-visible の輪は 3px 以上');
     assert.ok(/body\[data-theme="chrono"\] \.tr-holding/.test(css));
     assert.ok(/\.ch-medal\s*\{[^}]*opacity:\s*0/.test(css), 'CSS 版のメダリオンは、出る合図（is-reveal）まで見えない');

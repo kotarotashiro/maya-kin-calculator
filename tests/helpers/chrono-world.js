@@ -9,7 +9,7 @@ const vm = require('vm');
 const T = require('./tarot-world');
 
 const { makeWorld, makeApp, read, flush } = T;
-const CHRONO_FILES = ['js/stage/themes/chrono-3d-parts.js', 'js/stage/themes/chrono-3d-face.js', 'js/stage/themes/chrono-3d.js'];
+const CHRONO_FILES = ['js/stage/themes/chrono-3d-parts.js', 'js/stage/themes/chrono-3d-marks.js', 'js/stage/themes/chrono-3d-motion.js', 'js/stage/themes/chrono-3d-face.js', 'js/stage/themes/chrono-3d.js'];
 const TEX = Object.freeze({ medallion: 'data:medallion', medallionSize: 512, bgCosmos: 'data:bg', bgWidth: 1280, bgHeight: 720 });
 
 /** 子要素・クラス・リスナー数を持つ偽の要素（CSS 版も動かせる）。button は c.buttons に記録する */
@@ -97,6 +97,10 @@ function undisposed(W) { return W.c.tracked.filter((x) => !x.disposed).length; }
 // ---- 場面の部品を見つける（偽の Group は作った順に c.groups に入る） ----
 /** メダリオン（円盤・縁2つ・表・光沢の 5 つの子。表の材質は emissiveIntensity 0.35） */
 const medalGroup = (W) => W.c.groups.find((g) => g.children.length === 5 && g.children[3].material && g.children[3].material.emissiveIntensity === 0.35);
+/** 星空の Group（場面に最初に入れる Group） */
+const starsGroup = (W) => W.c.groups[0];
+/** 中輪の20の目印・内輪の13の目盛りの Group（子が 60 個 = 玉 + 芯 + 光 の 20 組 / 39 個 = 13 組） */
+const marksGroups = (W) => ({ crest: W.c.groups.find((g) => g.children.length === 60), tone: W.c.groups.find((g) => g.children.length === 39) });
 /** 3重のリングの pivot（Euler の順が ZXY の Group）。外輪・中輪・内輪の順 */
 const ringPivots = (W) => W.c.groups.filter((g) => g.rotation.order === 'ZXY');
 /** pivot の光の粒（最後の子 = halo と core を持つ Group） */
@@ -142,6 +146,6 @@ function makeChronoCssWorld(extra) {
 }
 
 module.exports = Object.assign({}, T, {
-    makeChronoWorld, makeChronoApp, makeChronoCssWorld, start, fire, tap, undisposed, medalGroup, ringPivots, beadOf, artGroup, richEl, TEX, CHRONO_FILES,
+    makeChronoWorld, makeChronoApp, makeChronoCssWorld, start, fire, tap, undisposed, medalGroup, ringPivots, beadOf, artGroup, starsGroup, marksGroups, richEl, TEX, CHRONO_FILES,
     ROOT: path.join(__dirname, '..', '..')
 });

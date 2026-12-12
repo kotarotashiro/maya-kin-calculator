@@ -11,11 +11,11 @@
     const MEDAL_R = 0.9, MEDAL_T = 0.14;
     const BRASS = 0xd6b26b, CHAMPAGNE = 0xf2dfa8, SILVER = 0xeef4ff;
     const TAU = Math.PI * 2;
-    // 3重の輪の動き: gyro = 直径まわりに回る半回転の数（最後は正面を向く）、tilt = 最初の傾き（x）、orbit = 光の粒が軌道を回る周回数
+    // 3重の輪の作り（動きは chrono-3d-motion.js）。knobs = 縁に並べる目盛りの玉（中輪・内輪の目印は chrono-3d-marks.js が置くので 0）、tube = 輪の太さ
     const RING_MOTION = [
-        { gyro: 2, tilt: 1.05, spin: 1.5, orbit: 1, knobs: 4, tube: 0.022 },
-        { gyro: -3, tilt: -0.62, spin: 2.2, orbit: 2, knobs: 20, tube: 0.02 },
-        { gyro: 4, tilt: 0.85, spin: 3.0, orbit: 3, knobs: 13, tube: 0.018 }
+        { knobs: 4, tube: 0.022 },
+        { knobs: 0, tube: 0.02 },
+        { knobs: 0, tube: 0.018 }
     ];
 
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -33,7 +33,7 @@
         return (c[0] << 16) | (c[1] << 8) | c[2];
     }
 
-    // ---- 時間の進み方: 0〜1.8 秒は加速、1.8〜3.0 秒は減速して 3.0 秒でぴたりと止まる（角速度 = sin(π u^1.357) の積分を 0〜1 にしたもの） ----
+    // ---- 時間の進み方: はじめはゆっくり加速し、6割あたりが最も速く、減速してぴたりと止まる（角速度 = sin(π u^1.357) の積分を 0〜1 にしたもの。u = 経過 / 止まる時刻） ----
     const WARP_N = 240;
     let warpTable = null;
     function warpAt(u) {
@@ -49,8 +49,6 @@
         const x = c01(u) * WARP_N, i = Math.min(WARP_N - 1, Math.floor(x));
         return warpTable[i] + (warpTable[i + 1] - warpTable[i]) * (x - i);
     }
-    /** 3.0 秒より後のごくゆっくりした回転量（なめらかに立ち上がる）。t = 秒 */
-    function postSpin(t) { return t <= 3 ? 0 : (t < 3.6 ? (t - 3) * (t - 3) / 1.2 : t - 3.3); }
 
     // ---- 2D canvas・テクスチャ ----
     function newCanvas(w, h, reg) {
@@ -75,7 +73,7 @@
         }, reg);
     }
     const beadTexture = (reg) => softTexture('255,255,255', 1, 2.6, reg);   // 色は SpriteMaterial.color で付ける
-    const veilTexture = (reg) => softTexture('255,246,222', 0.6, 2.4, reg); // 白金のやわらかい光（中心でも半透明。平らな円盤に見えないように）
+    const veilTexture = (reg) => softTexture('255,244,210', 1, 2.2, reg); // 白金のやわらかい光（中心でも半透明。平らな円盤に見えないように）
     const starTexture = (reg) => softTexture('255,255,255', 1, 3.2, reg);   // 星粒（Points）の丸い芯
     function solidTexture(color, reg) { return canvasTexture(4, 4, (g) => { g.fillStyle = color; g.fillRect(0, 0, 4, 4); }, reg); }
     function streakTexture(reg) { // 光沢の筋（斜めの帯。中央だけ白く、両端はなめらかに消える）
@@ -145,24 +143,26 @@
     /**
      * 3重の真鍮リング。各リングは pivot（回転の軸。Euler は ZXY: 直径まわりの回転 → 傾き → 画面の中での回転）に、
      * 細い輪（Torus）・小さな目盛りの玉・縁の細いレールを載せ、光の粒（bead = 色つきのやわらかい光 + 白い芯）を軌道に乗せる。
-     * 戻り値 = { group, rings: [{ pivot, bead, r, m }] }
+     * extras[i] があれば、その Group（中輪の20の目印・内輪の13の目盛り）を i 番目の pivot に光の粒より先に入れる（光の粒は常に最後の子）。
+     * 戻り値 = { group, rings: [{ pivot, bead, r, m, metal }] }。metal = リングの材質（収まる瞬間の光に使う）
      */
-    function buildRings(THREE, env, glow, accent) {
+    function buildRings(THREE, env, glow, accent, extras) {
         const group = new THREE.Group(), rings = [];
         const beadCols = [CHAMPAGNE, beadColor(accent), SILVER];
         RADII.forEach((r, i) => {
             const m = RING_MOTION[i];
             const pivot = new THREE.Group();
             pivot.rotation.order = 'ZXY';
-            const metal = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.82, roughness: 0.26, envMap: env, envMapIntensity: 1.1 });
+            const metal = new THREE.MeshStandardMaterial({ color: BRASS, metalness: 0.82, roughness: 0.26, envMap: env, envMapIntensity: 1.1, emissive: CHAMPAGNE, emissiveIntensity: 0 });
             pivot.add(new THREE.Mesh(new THREE.TorusGeometry(r, m.tube, 20, 160), metal));
             const rail = new THREE.Mesh(new THREE.TorusGeometry(r, 0.007, 10, 160), metal);
             rail.position.z = 0.055; pivot.add(rail);
-            const knobG = new THREE.SphereGeometry(i === 0 ? 0.05 : 0.028, 12, 10);
+            const knobG = m.knobs ? new THREE.SphereGeometry(0.05, 12, 10) : null;
             for (let k = 0; k < m.knobs; k++) {
                 const a = k * TAU / m.knobs, kn = new THREE.Mesh(knobG, metal);
                 kn.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); pivot.add(kn);
             }
+            if (extras && extras[i]) pivot.add(extras[i]);
             const bead = new THREE.Group();
             const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: beadCols[i], transparent: true, depthWrite: false, toneMapped: false }));
             halo.scale.set(0.34, 0.34, 1);
@@ -170,7 +170,7 @@
             core.scale.set(0.1, 0.1, 1);
             bead.add(halo, core); pivot.add(bead);
             group.add(pivot);
-            rings.push({ pivot, bead, r, m });
+            rings.push({ pivot, bead, r, m, metal, halo });
         });
         return { group, rings };
     }
@@ -216,7 +216,7 @@
     }
 
     root.StageChronoParts = {
-        warpAt, postSpin, beadColor, softTexture, beadTexture, veilTexture, starTexture, solidTexture, streakTexture,
+        warpAt, beadColor, softTexture, beadTexture, veilTexture, starTexture, solidTexture, streakTexture,
         disposeTree, makeEnv, buildStars, buildRings, buildMedal, buildDust, newCanvas,
         RADII, MEDAL_R, MEDAL_T, RING_MOTION, TAU
     };

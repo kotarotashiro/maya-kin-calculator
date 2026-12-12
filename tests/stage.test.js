@@ -134,13 +134,19 @@ test('d2) validateStageResult は壊れた結果を検出する', () => {
     assert.equal(mutate((c) => { delete c.rarity; }).ok, false);
 });
 
-test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間が3〜5秒で、id が重複しない', () => {
+test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間は星巡りの刻だけ約7秒の3幕・ほかの4テーマは従来どおり3〜5秒で、id が重複しない', () => {
     const themes = StageThemes.list();
     assert.equal(themes[0].id, 'chrono', 'チップは登録順。主役テーマが先頭');
     assert.deepEqual(themes.map((t) => t.id).sort(), ['chrono', 'fever', 'pop', 'tarot', 'wamodern']);
     assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
     for (const t of themes) {
-        assert.ok(t.duration >= 3000 && t.duration <= 5000, `${t.id}: ${t.duration}`);
+        if (t.id === 'chrono') assert.equal(t.duration, 7000, '星巡りの刻は約7秒の3幕（契約の上限 10000 以内）');
+        else {
+            assert.ok(t.duration >= 3000 && t.duration <= 5000, `${t.id}: ${t.duration}`);
+            const was = { tarot: 4600, wamodern: 4600, pop: 4200, fever: 4820 }[t.id];
+            assert.equal(t.duration, was, `${t.id}: 他の4テーマの時間は今までと同じ`);
+        }
+        assert.ok(t.duration >= StageThemes.MIN_DURATION && t.duration <= StageThemes.MAX_DURATION, `${t.id}: 契約の範囲`);
         assert.equal(typeof t.play, 'function');
         assert.ok(t.label && t.shortLabel && t.description);
     }
@@ -283,10 +289,10 @@ test('i) レビュー対応: 全角数字を受け付け、16進などは弾く'
     assert.equal(maya.validate({ year: '19.9', month: '5', day: '15' }).ok, false, '小数は不正');
 });
 
-test('j) レビュー対応: テーマの演出時間は3〜5秒を外れたら登録できず、NaN でも約束を守る', () => {
+test('j) レビュー対応: テーマの演出時間は契約の範囲（3〜10 秒）を外れたら登録できず、NaN でも約束を守る', () => {
     const base = { label: 'x', shortLabel: 'x', description: 'x', play: async () => {} };
     assert.throws(() => StageThemes.register({ ...base, id: 'too-short', duration: 1000 }), RangeError);
-    assert.throws(() => StageThemes.register({ ...base, id: 'too-long', duration: 9000 }), RangeError);
+    assert.throws(() => StageThemes.register({ ...base, id: 'too-long', duration: 11000 }), RangeError);
     const nanTheme = { ...base, id: 'nan', duration: 4000, durationFor: () => NaN };
     assert.equal(StageThemes.durationOf(nanTheme, {}), 4000);
     const longTheme = { ...base, id: 'long', duration: 4000, durationFor: () => 99999 };

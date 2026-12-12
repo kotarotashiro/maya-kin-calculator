@@ -211,10 +211,10 @@ test('c8) stage.html: 初期テーマは chrono（body・theme-color・背景・
     assert.ok(at('css/stage/theme-chrono.css') < at('css/stage/theme-chrono-play.css') && at('css/stage/theme-chrono-play.css') < at('css/stage/theme-tarot.css'));
     assert.ok(at('js/vendor/three.min.js') < at('js/stage/assets/chrono-textures.js') && at('js/stage/assets/chrono-textures.js') < at('js/stage/assets/tarot-textures.js'));
     assert.match(h, /<script src="js\/stage\/assets\/chrono-textures\.js" defer><\/script>/);
-    const order = ['themes/tarot-3d-hold.js', 'themes/chrono-3d-parts.js', 'themes/chrono-3d-face.js', 'themes/chrono-3d.js', 'themes/chrono.js', 'themes/tarot.js'].map((n) => at('js/stage/' + n));
+    const order = ['themes/tarot-3d-hold.js', 'themes/chrono-3d-parts.js', 'themes/chrono-3d-marks.js', 'themes/chrono-3d-motion.js', 'themes/chrono-3d-face.js', 'themes/chrono-3d.js', 'themes/chrono.js', 'themes/tarot.js'].map((n) => at('js/stage/' + n));
     assert.deepEqual(order, order.slice().sort((x, y) => x - y), 'chrono.js は tarot.js より先（チップは登録順＝先頭になる）');
     assert.ok(at('js/stage/stage-sharecard-themes.js') < at('js/stage/stage-sharecard-pop.js') && at('js/stage/stage-sharecard-pop.js') < at('js/stage/stage-sharecard-chrono.js') && at('js/stage/stage-sharecard-chrono.js') < at('js/stage/stage-sharecard.js'));
-    // 読み込むファイルはすべて実在する（chrono-3d-face.js が抜けると 3D がいつも CSS 版に落ちるので、上の順序と合わせて守る）
+    // 読み込むファイルはすべて実在する（chrono-3d-face.js・-marks.js・-motion.js が抜けると 3D がいつも CSS 版に落ちるので、上の順序と合わせて守る）
     (h.match(/(?:href|src)="((?:css|js)\/[^"]+)"/g) || []).map((m) => /"([^"]+)"/.exec(m)[1])
         .forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, f)), f + ' が無い'));
 });

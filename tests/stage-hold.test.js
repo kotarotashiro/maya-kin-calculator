@@ -374,11 +374,11 @@ test('h12) 静的: tarot の CSS 変更は tarot にだけ効く。SR 非表示�
     assert.ok(html.indexOf('themes/tarot-3d-hold.js') > html.indexOf('themes/tarot-3d-face.js') && html.indexOf('themes/tarot-3d-hold.js') < html.indexOf('themes/tarot-3d.js'));
 });
 
-test('h13) 星巡りの刻も待機するテーマとして登録される（holdsForTap・演出 4500ms）。待機の動き自体は tests/stage-chrono3d.test.js・stage-chrono-flow.test.js', () => {
+test('h13) 星巡りの刻も待機するテーマとして登録される（holdsForTap・演出 7000ms）。待機の動き自体は tests/stage-chrono3d.test.js・stage-chrono-flow.test.js', () => {
     const A = appWorld(false);
     vm.runInContext(read('js/stage/themes/chrono.js'), A.sb, { filename: 'chrono.js' });
     const t = A.sb.StageThemes.get('chrono');
     assert.equal(t.holdsForTap, true);
-    assert.equal(t.duration, 4500);
+    assert.equal(t.duration, 7000);
     assert.equal(typeof t.play, 'function');
 });

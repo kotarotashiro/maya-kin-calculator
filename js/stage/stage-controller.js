@@ -1,7 +1,7 @@
 /**
  * Stage Edition: 画面制御（入力 → 演出 → 結果）
  * 演出側から計算エンジンを直接触らない。必ず StageEngines のアダプター経由。
- * 黄金ルール: 自動演出は5秒以内（タロットはその後、タップ待ち）・スキップ可・低モーション対応・二重再生しない。
+ * 黄金ルール: 自動演出は5秒以内（待機するテーマはその後、タップ待ち。星巡りの刻だけは約7秒の3幕）・スキップ可・低モーション対応・二重再生しない。
  */
 (function (root) {
     'use strict';
@@ -14,7 +14,8 @@
     const DEFAULT_ENGINE = 'maya';
     const REDUCED_MS = 900;
     const HOLD_SLACK = 1200;     // 待機するテーマの打ち切りの余裕（ms）
-    const HOLD_LIMIT_MAX = 6000; // その上限（ms）
+    const NON_HOLD_MAX = 5000;   // 待機しないテーマの自動演出の上限（ms）。契約の MAX_DURATION（10000）は星巡りの刻のために広げたもので、こちらは5秒の約束を守る
+    const HOLD_LIMIT_MAX = 8500; // その上限（ms）。星巡りの刻（自動演出 7000ms）が 7000 + 1200 で収まる。タロット・ポップ（4200 前後 + 1200）はこの上限に届かず、従来と同じ
 
     const state = { themeId: DEFAULT_THEME, running: false, abort: null, input: null, result: null, config: null };
     const embedUI = () => root.StageEmbedUI || null;
@@ -82,7 +83,7 @@
     /**
      * 演出を再生（結果表示の直前まで）。スキップ・時間超過・低モーションを一括管理。
      * 待機（任意）: theme.holdsForTap のテーマには ctx.holdBegin を渡す（低モーション設定のときは渡さない）。
-     * テーマが自動演出を終えて「タップで結果へ」の待ちに入るとき holdBegin() を呼ぶと、5秒の打ち切りタイマーを外す
+     * テーマが自動演出を終えて「タップで結果へ」の待ちに入るとき holdBegin() を呼ぶと、打ち切りタイマーを外す
      * （タイマーは自動演出の部分だけに効く）。待機の中身（タップ・キー入力・後始末）はテーマ側。
      * 待機中も state.running は true のまま。スキップ・Escape は abort で今まで通り即座に結果へ。
      */
@@ -107,11 +108,11 @@
                 play: (n, o) => (signal.aborted ? false : root.StageAudio.play(n, o))
             };
             const planned = isReduced ? REDUCED_MS : root.StageThemes.durationOf(theme, result);
-            // 5秒を超えさせない。ただし待機するテーマは、テーマ側が時間を数え始める時刻（isSupported の確認・準備のあと）が
-            // こちらより遅れるぶんの余裕（+1200ms。全体で6秒まで）を持たせる。余裕が無いと低速な端末で待機に入る前に打ち切られる
+            // 待機しないテーマは5秒（NON_HOLD_MAX）を超えさせない。待機するテーマは、テーマ側が時間を数え始める時刻（isSupported の確認・準備のあと）が
+            // こちらより遅れるぶんの余裕（+1200ms。上限は HOLD_LIMIT_MAX）を持たせる。余裕が無いと低速な端末で待機に入る前に打ち切られる
             const limit = (theme.holdsForTap && !isReduced)
                 ? Math.min(HOLD_LIMIT_MAX, planned + HOLD_SLACK)
-                : Math.min(root.StageThemes.MAX_DURATION, planned + 300);
+                : Math.min(NON_HOLD_MAX, planned + 300);
             timer = setTimeout(() => ac.abort(), limit);
             // 待機（タップして結果をみる）に入ったらスキップは要らない: 隠す（.ctl-skip:disabled は透明＋操作不可）。次の再生は setScreen('play') で元に戻る。
             // Escape・abort での即結果はそのまま効く（keydown は skip() を呼ぶだけでボタンの状態を見ない）

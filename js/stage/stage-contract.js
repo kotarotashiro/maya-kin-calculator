@@ -84,7 +84,7 @@
     // ---------- テーマ（演出）の登録 ----------
     const themes = new Map();
     const MIN_DURATION = 3000;
-    const MAX_DURATION = 5000;
+    const MAX_DURATION = 10000;
 
     const StageThemes = {
         MIN_DURATION,
@@ -113,7 +113,7 @@
         /** この結果での演出時間(ms) */
         durationOf(theme, result) {
             const ms = typeof theme.durationFor === 'function' ? theme.durationFor(result) : theme.duration;
-            // NaN や範囲外が来ても、3〜5秒の約束は守る
+            // NaN や範囲外が来ても、3〜10秒に収める（待機しないテーマは controller が5秒で打ち切る）
             if (!Number.isFinite(ms)) return theme.duration;
             return Math.min(MAX_DURATION, Math.max(MIN_DURATION, ms));
         }

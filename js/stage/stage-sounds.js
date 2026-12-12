@@ -82,14 +82,34 @@
         a.tone({ freq: 2093, type: 'square', dur: 0.4, gain: 0.03, at: 0.45 });
     });
 
-    // ---- chrono: 時計の巻き戻し・星が重なる和音（どちらも静かに） ----
-    def('rewind', (a) => { // 時計の針が巻き戻る、細かい刻み（だんだん速く・高く）と、ゆっくり下がるやわらかい音
-        let at = 0, gap = 0.2, f = 1500;
-        for (let i = 0; i < 18 && at < 1.7; i++) {
+    // ---- chrono: 時計の刻み・幕ごとの「カチッ」・数える音・星が重なる和音（どれも静かに。溜め（4.85〜5.2 秒）は無音） ----
+    def('rewind', (a) => { // 第1幕: 時計の針の細かい刻み（はじめは速く、止まる前にゆっくりに）と、静かに下がるやわらかい音。2.0 秒までに収まる
+        let at = 0, gap = 0.055, f = 1700;
+        for (let i = 0; i < 24 && at < 1.85; i++) {
             a.tone({ freq: f, type: 'triangle', dur: 0.05, gain: 0.03, at, attack: 0.002 });
-            at += gap; gap = Math.max(0.045, gap * 0.82); f *= 1.04;
+            at += gap; gap *= 1.13; f *= 0.985;
         }
-        a.tone({ freq: 520, freqEnd: 260, dur: 1.7, gain: 0.03, attack: 0.3 });
+        a.tone({ freq: 520, freqEnd: 300, dur: 1.8, gain: 0.025, attack: 0.3 });
+    });
+    def('click', (a, o) => { // 幕の終わりに止まる瞬間の「カチッ」。step 1〜3（外輪・中輪・内輪）で少しずつ高く
+        const s = Math.min(3, Math.max(1, Math.round(o.step) || 1)), f = 1500 + s * 180;
+        a.noise({ dur: 0.03, gain: 0.12, filter: 'highpass', freq: 3500 });
+        a.tone({ freq: f, freqEnd: f * 0.55, type: 'triangle', dur: 0.07, gain: 0.1, attack: 0.001 });
+        a.tone({ freq: 190, freqEnd: 120, dur: 0.1, gain: 0.07, attack: 0.001, at: 0.005 }); // こつんという低い余韻
+        a.tone({ freq: 2200 + s * 400, dur: 0.35, gain: 0.025, at: 0.01 });                    // 真鍮の小さな響き
+    });
+    def('spin', (a, o) => { // 第2幕: 光が目印を渡るたびの細かい刻み（だんだん間があき、音も少し下がる）。o.times = 渡る時刻（秒）
+        const ts = (Array.isArray(o.times) ? o.times : []).filter((x) => Number.isFinite(x) && x >= 0 && x < 1.6).slice(0, 48);
+        ts.forEach((t, i) => a.tone({ freq: 1900 - 700 * (i / Math.max(1, ts.length)), type: 'triangle', dur: 0.04, gain: 0.022, at: t, attack: 0.002 }));
+    });
+    const SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21]; // 第3幕: 数えるたびに、ドレミと上がる（最大13音）
+    def('count', (a, o) => { // o.times = 目盛りが灯る時刻（秒）。最後の1つだけ、響きを少し長く
+        const ts = (Array.isArray(o.times) ? o.times : []).filter((x) => Number.isFinite(x) && x >= 0 && x < 1.6).slice(0, SCALE.length);
+        ts.forEach((t, i) => {
+            const f = 523.25 * Math.pow(2, SCALE[i] / 12);
+            a.tone({ freq: f, type: 'triangle', dur: 0.13, gain: 0.04, at: t, attack: 0.003 });
+            if (i === ts.length - 1) a.tone({ freq: f * 2, dur: 0.5, gain: 0.03, at: t, attack: 0.004 });
+        });
     });
     def('unison', (a) => { // 星が重なる瞬間の澄んだ和音（C・E・G・高いC を同時に。長く静かに消える）
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
