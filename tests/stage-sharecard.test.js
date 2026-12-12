@@ -23,7 +23,7 @@ FILES.forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'ut
 
 const W = 1080, H = 1920;
 const maya = StageEngines.get('maya');
-const THEMES = ['chrono', 'tarot', 'wamodern', 'pop', 'fever'];
+const THEMES = ['chrono', 'tarot', 'pop'];
 const RANK_RE = /(^|[^A-Za-z])(SSR|SR|UR)([^A-Za-z]|$)/; // 他の文字と一緒に描かれたレア度も見つける
 const NO_RANK = new Set(['chrono', 'tarot', 'pop']); // レア度（R/SR/SSR/UR）を描かないテーマ（黒KIN などのタグは描く）
 
@@ -69,7 +69,7 @@ function assertInside(f, label) {
 }
 const joined = (f) => f.fills().map((t) => t.text).join('\n');
 
-test('a) 5テーマ x KIN 全260件で draw が動き、文字はすべて maxWidth 付きで画面内、生年月日は載らない', () => {
+test('a) 3テーマ x KIN 全260件で draw が動き、文字はすべて maxWidth 付きで画面内、生年月日は載らない', () => {
     assert.equal(ALL.size, 260);
     assert.equal(kin114.rarity.rank, 'SSR');
     assert.deepEqual(StageShareThemes.ids(), THEMES);
@@ -161,15 +161,16 @@ test('e) wrapText: maxLines を超えず、溢れたら最終行が … で終�
 
 test('f) 未知の themeId・不正な値は tarot にフォールバックし、同じ入力なら毎回同じ絵になる', () => {
     const tarot = StageShareThemes.get('tarot');
-    ['nope', '', undefined, null, 5, '__proto__', 'constructor', 'toString'].forEach((id) => assert.equal(StageShareThemes.get(id), tarot, String(id)));
+    ['nope', '', undefined, null, 5, '__proto__', 'constructor', 'toString', 'wamodern', 'fever'].forEach((id) => assert.equal(StageShareThemes.get(id), tarot, String(id)));
     THEMES.forEach((id) => assert.equal(StageShareThemes.get(id).id, id));
     const a = drawFake(kin114, { themeId: 'nope', brand: 'x' }), b = drawFake(kin114, { themeId: 'tarot', brand: 'x' });
     assert.deepEqual(a.calls, b.calls);
     THEMES.forEach((themeId) => assert.deepEqual(drawFake(kin114, { themeId }).calls, drawFake(kin114, { themeId }).calls, themeId + ': 乱数は固定シード'));
-    assert.notDeepEqual(drawFake(kin114, { themeId: 'pop' }).calls, drawFake(kin114, { themeId: 'fever' }).calls);
+    assert.notDeepEqual(drawFake(kin114, { themeId: 'pop' }).calls, drawFake(kin114, { themeId: 'chrono' }).calls);
+    assert.deepEqual(drawFake(kin114, { themeId: 'fever' }).calls, drawFake(kin114, { themeId: 'tarot' }).calls, '削除した fever は tarot の絵になる（エラーにしない）');
 });
 
-test('g) 5テーマは「別物」: 使うフォント・飾りの呼び出しが互いに違う', () => {
+test('g) 3テーマは「別物」: 使うフォント・飾りの呼び出しが互いに違う', () => {
     const fonts = {}, shapes = {};
     THEMES.forEach((id) => {
         const f = drawFake(kin114, { themeId: id });
@@ -178,9 +179,6 @@ test('g) 5テーマは「別物」: 使うフォント・飾りの呼び出し�
     });
     assert.ok(fonts.tarot.has('Cinzel') || fonts.tarot.has('Shippori Mincho'));
     assert.ok(fonts.pop.has('Zen Maru Gothic') && !fonts.pop.has('Shippori Mincho'));
-    assert.ok(fonts.fever.has('Noto Sans JP') && !fonts.fever.has('Zen Maru Gothic'));
-    assert.ok(fonts.wamodern.has('Shippori Mincho') && !fonts.wamodern.has('Cinzel'));
-    assert.ok(shapes.fever.has('clip') && shapes.fever.has('lineTo'));
     for (let i = 0; i < THEMES.length; i++) for (let j = i + 1; j < THEMES.length; j++) {
         const a = drawFake(kin114, { themeId: THEMES[i] }).calls.join('|'), b = drawFake(kin114, { themeId: THEMES[j] }).calls.join('|');
         assert.notEqual(a, b);
@@ -217,7 +215,7 @@ test('i) render: canvas を作って描く。フォント読込は最大1.5秒�
         assert.ok(loads.length >= 1 && loads.every(([spec]) => /^\d+ \d+px "[^"]+"$/.test(spec)), JSON.stringify(loads));
         assert.ok(loads.some(([, text]) => text.includes('山') && text.includes(kin114.title[0])), '実際に描く文字で読み込む');
         global.document = mkDoc(() => Promise.reject(new Error('font')));
-        await StageShareCard.render(kin114, { themeId: 'fever' });
+        await StageShareCard.render(kin114, { themeId: 'chrono' });
         global.document = mkDoc(() => new Promise(() => {}));
         const t0 = Date.now();
         await StageShareCard.render(kin114, { themeId: 'tarot' });
@@ -369,7 +367,7 @@ test('l) 新規ファイルの検査: 500行以内・DOM/外部接続/乱数/禁
     assert.equal((themes.match(/\.strokeText\(/g) || []).length, 1, 'strokeText も U.stext 経由の1か所だけ');
 });
 
-test('m) 本文と見出し直下の一言が途中で切れない: 溢れるときは「。」までの文だけを出す（5テーマ x 全260KIN）', () => {
+test('m) 本文と見出し直下の一言が途中で切れない: 溢れるときは「。」までの文だけを出す（3テーマ x 全260KIN）', () => {
     // fitMessage: 1行8字・最大3行のとき、収まる文までで止める
     const f = fakeCtx();
     f.ctx.font = '10px x';

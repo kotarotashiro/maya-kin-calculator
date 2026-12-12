@@ -18,8 +18,8 @@ const DATA = [
 ];
 const STAGE = [
     'js/stage/stage-contract.js', 'js/stage/stage-maya-copy.js', 'js/stage/adapter-maya.js', 'js/stage/stage-audio.js', 'js/stage/stage-sounds.js',
-    'js/stage/stage-effects.js', 'js/stage/themes/chrono.js', 'js/stage/themes/tarot.js', 'js/stage/themes/wamodern.js',
-    'js/stage/themes/pop.js', 'js/stage/themes/fever.js'
+    'js/stage/stage-effects.js', 'js/stage/themes/chrono.js', 'js/stage/themes/tarot.js',
+    'js/stage/themes/pop.js'
 ];
 // テーマ・音・演出の読み込みは DOM なしでできること（登録時に DOM を触らない）
 [...DATA, ...STAGE].forEach((f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }));
@@ -134,31 +134,25 @@ test('d2) validateStageResult は壊れた結果を検出する', () => {
     assert.equal(mutate((c) => { delete c.rarity; }).ok, false);
 });
 
-test('e) 5テーマが登録され（星巡りの刻が先頭）、想定時間は待機する3テーマ（星巡りの刻・タロット・ポップ）が約7秒の3幕・和モダンとフィーバーは従来どおり3〜5秒で、id が重複しない', () => {
+test('e) 3テーマ（星巡りの刻・タロット・ポップ）だけが登録され（星巡りの刻が先頭）、想定時間はどれも約7秒の3幕で待機する。id が重複しない。削除した和モダン・フィーバーは無い', () => {
     const themes = StageThemes.list();
     assert.equal(themes[0].id, 'chrono', 'チップは登録順。主役テーマが先頭');
-    assert.deepEqual(themes.map((t) => t.id).sort(), ['chrono', 'fever', 'pop', 'tarot', 'wamodern']);
+    assert.deepEqual(themes.map((t) => t.id), ['chrono', 'tarot', 'pop']);
+    assert.equal(StageThemes.get('wamodern'), null);
+    assert.equal(StageThemes.get('fever'), null);
     assert.equal(new Set(themes.map((t) => t.id)).size, themes.length);
     for (const t of themes) {
-        if (['chrono', 'tarot', 'pop'].includes(t.id)) {
-            assert.equal(t.duration, 7000, `${t.id}: 約7秒の3幕（契約の上限 10000 以内）`);
-            assert.equal(t.holdsForTap, true, `${t.id}: 7秒にしてよいのは待機するテーマだけ（待機しないテーマは controller が5秒で打ち切る）`);
-        } else {
-            assert.ok(t.duration >= 3000 && t.duration <= 5000, `${t.id}: ${t.duration}`);
-            const was = { wamodern: 4600, fever: 4820 }[t.id];
-            assert.equal(t.duration, was, `${t.id}: 和モダン・フィーバーの時間は今までと同じ`);
-        }
+        assert.equal(t.duration, 7000, `${t.id}: 約7秒の3幕（契約の上限 10000 以内）`);
+        assert.equal(t.holdsForTap, true, `${t.id}: 7秒にしてよいのは待機するテーマだけ（待機しないテーマは controller が5秒で打ち切る）`);
         assert.ok(t.duration >= StageThemes.MIN_DURATION && t.duration <= StageThemes.MAX_DURATION, `${t.id}: 契約の範囲`);
         assert.equal(typeof t.play, 'function');
         assert.ok(t.label && t.shortLabel && t.description);
     }
     assert.throws(() => StageThemes.register({ ...themes[0] }), /duplicated/);
-    // fever は結果のレア度で時間が変わる。どのランクでも 3〜5 秒
-    const fever = StageThemes.get('fever');
-    const secs = [0, 1, 2, 3].map((s) => StageThemes.durationOf(fever, { rarity: { score: s } }));
-    secs.forEach((ms) => assert.ok(ms >= 3000 && ms <= 5000, String(ms)));
-    assert.ok(secs[3] > secs[0], 'UR のほうが長い');
-    assert.ok(secs[3] <= 5000, 'UR でも5秒以内');
+    // 結果ごとに時間を変える仕組み（durationFor）は残している（今はどのテーマも使わない）。範囲 3〜10 秒に収まる
+    const rare = { id: 'rare-x', label: 'x', shortLabel: 'x', description: 'x', duration: 4000, play: async () => {}, durationFor: (r) => 3000 + r.rarity.score * 700 };
+    const secs = [0, 1, 2, 3].map((s) => StageThemes.durationOf(rare, { rarity: { score: s } }));
+    assert.deepEqual(secs, [3000, 3700, 4400, 5100]);
 });
 
 test('e2) 効果の部品: sleep は abort で即座に止まり、timeline が使える', async () => {
@@ -216,7 +210,7 @@ test('e3) 音: ミュート中は何も鳴らさず、全レシピがエラー�
     assert.equal(StageAudio.unlock(), true);
     StageAudio.setMuted(false);
     const names = StageAudio.soundNames();
-    ['harp', 'bell', 'sparkle', 'suzu', 'hyoshigi', 'ton', 'shake', 'pon', 'picopico', 'fanfare', 'beep', 'sweep', 'chord', 'kira', 'chime']
+    ['harp', 'bell', 'sparkle', 'shake', 'pon', 'picopico', 'fanfare', 'chime']
         .forEach((n) => assert.ok(names.includes(n), 'レシピ ' + n));
     names.forEach((n) => assert.equal(StageAudio.play(n, { step: 2 }), true, n));
     StageAudio.stopAll();

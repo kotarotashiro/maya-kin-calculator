@@ -304,10 +304,30 @@ test('r2) 登録: id・名前・説明・themeColor・演出時間 7000ms（契�
     const sb = W.sb, chips = [];
     sb.StageUI = { $: (id) => sb.document.getElementById(id), initForm() {}, readForm: () => INPUT, writeForm() {}, showError() {}, renderChips(box, themes) { themes.forEach((x) => chips.push(x.id)); }, markChip() {}, setSoundButton() {}, fitTitle() {}, renderResult() {} };
     sb.StageAudio = { unlock() {}, play: () => true, stopAll() {}, toggleMuted: () => false, isMuted: () => false };
-    ['js/stage/themes/chrono.js', 'js/stage/themes/tarot.js', 'js/stage/themes/wamodern.js', 'js/stage/themes/pop.js', 'js/stage/themes/fever.js', 'js/stage/stage-controller.js'].forEach((f) => vm.runInContext(read(f), sb, { filename: f }));
+    ['js/stage/themes/chrono.js', 'js/stage/themes/tarot.js', 'js/stage/themes/pop.js', 'js/stage/stage-controller.js'].forEach((f) => vm.runInContext(read(f), sb, { filename: f }));
     assert.equal(sb.StageApp.getState().themeId, 'chrono', '初期テーマは chrono');
     assert.equal(chips[0], 'chrono');
     assert.equal(sb.document.body.dataset.theme, 'chrono');
+});
+
+test('r2b) 保存済みの古いテーマ（削除した wamodern・fever）は、エラーにせず初期テーマ chrono へ戻り、保存も chrono に直る。有効な保存（pop）はそのまま', () => {
+    const boot = (saved) => {
+        const W = W0.makeWorld(['js/stage/stage-contract.js', 'js/stage/stage-effects.js'], { matchMedia: () => ({ matches: false }) });
+        const sb = W.sb, chips = [], mem = { 'stage.theme': saved };
+        sb.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+        sb.StageUI = { $: (id) => sb.document.getElementById(id), initForm() {}, readForm: () => INPUT, writeForm() {}, showError() {}, renderChips(box, themes) { themes.forEach((x) => chips.push(x.id)); }, markChip() {}, setSoundButton() {}, fitTitle() {}, renderResult() {} };
+        sb.StageAudio = { unlock() {}, play: () => true, stopAll() {}, toggleMuted: () => false, isMuted: () => false };
+        ['js/stage/themes/chrono.js', 'js/stage/themes/tarot.js', 'js/stage/themes/pop.js', 'js/stage/stage-controller.js'].forEach((f) => vm.runInContext(read(f), sb, { filename: f }));
+        return { sb, chips, mem };
+    };
+    ['wamodern', 'fever', 'nope'].forEach((old) => {
+        const A = boot(old);
+        assert.equal(A.sb.StageApp.getState().themeId, 'chrono', old + ' -> chrono');
+        assert.equal(A.sb.document.body.dataset.theme, 'chrono');
+        assert.deepEqual(A.chips, ['chrono', 'tarot', 'pop']);
+        assert.equal(A.mem['stage.theme'], 'chrono', '保存し直される');
+    });
+    assert.equal(boot('pop').sb.StageApp.getState().themeId, 'pop', '有効な保存は残る');
 });
 
 test('r3) 音: 巻き戻し（rewind）・カチッ（click）・紋章のルーレットの刻み（spin）・音を数える（count）・和音（unison）は登録され、静か（1音の大きさ 0.1 以下）で、有限の周波数だけを鳴らす。演出の長さに収まる', () => {

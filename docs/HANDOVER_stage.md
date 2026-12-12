@@ -5,7 +5,7 @@ STATUS: STAGE3_DONE
 最終更新: 2026-12-10 / ブランチ: `claude/stage-edition`（全3段階ローカル commit 済み・push は未実施）
 
 ## 1. 今の状態（全3段階完了・朝確認OK）
-- **1段階目**: `stage.html` で 生年月日 → 3〜5秒の演出（4テーマ。2026-12-10 に5テーマ目「星巡りの刻」を初期表示で追加＝第13節。2026-12-12 から星巡りの刻・タロット・ポップは約7秒＝第13・14節）→ 結果カード。音は Web Audio で合成。
+- **1段階目**: `stage.html` で 生年月日 → 演出（2026-12-12 時点の現行は **3テーマ**＝星巡りの刻・星灯りタロット・ポップガチャ。どれも約7秒の3幕で、タップ待機あり＝第13・14節。和モダン・確変フィーバーは削除＝第15節。最初は3〜5秒の4テーマだった）→ 結果カード。音は Web Audio で合成。
 - **2段階目**: URLパラメータ制御、`embed-builder.html`（HP・公式LINE埋め込みコード自動生成）、テーマ別SNS結果カード画像（1080×1920 PNG）、スマホレスポンシブ。
 - **3段階目（最終仕上げ）**:
   1. 別サブエージェントによる敵対的コードレビューを実施し、Critical 1件・High 2件・Medium 3件（CI依存ファイル漏れ、生Bidi制御文字、iPhone SEでのfeverはみ出し、Web Audio resume例外、モーダル閉じ忘れ、themeIds引き継ぎ）をすべて修正。
@@ -24,7 +24,7 @@ STATUS: STAGE3_DONE
 ## 3. URL パラメータの仕様
 | 名前 | 値 | 動き |
 |---|---|---|
-| `theme` | `tarot` `wamodern` `pop` `fever` | 初期テーマ。登録済み id 以外は無視。URL 指定のテーマは localStorage に保存しない（お客さんの好みを上書きしない） |
+| `theme` | `chrono` `tarot` `pop`（`wamodern` `fever` は削除済み＝指定しても無視されて chrono） | 初期テーマ。登録済み id 以外は無視。URL 指定のテーマは localStorage に保存しない（お客さんの好みを上書きしない） |
 | `lockTheme` | `1` / `true` だけ真 | テーマ切替チップと「テーマを変えてもう一度見る」を隠す。チップ経由の切替も無効 |
 | `embed` | `1` / `true` | 余白・装飾を抑えた表示（`body[data-embed="1"]`）。iframe 内なら親へ高さを通知 |
 | `brand` | 文字（30文字まで） | ヘッダー（`#brand-line`）・結果カード下部（`#rc-brand`「提供：屋号」）・`document.title`・シェア画像の下部 |
@@ -46,7 +46,7 @@ STATUS: STAGE3_DONE
 | `js/stage/stage-params.js` | 104 | URL パラメータの安全化（純粋関数）。`StageParams.parse / sanitizeText / safeHttpUrl / urlHost` |
 | `js/stage/stage-embed.js` | 123 | LINE用URL・iframe コードの組み立て（純粋関数）。`StageEmbed.normalizeConfig / buildStageUrl / buildIframeCode / resolveBase` |
 | `js/stage/stage-embed-ui.js` | 105 | 屋号・CTA・embed・テーマ固定を画面に当てる。親への高さ通知。`StageEmbedUI.init / get / notifyHeight` |
-| `js/stage/stage-sharecard-themes.js` | 361 | シェア画像のテーマ（タロット・和モダン・確変。背景・枠・飾り・配色・フォント）。`StageShareThemes.get / ids / util / register` |
+| `js/stage/stage-sharecard-themes.js` | 361 | シェア画像のテーマ（タロット。和モダン・確変は削除済み。背景・枠・飾り・配色・フォント）。`StageShareThemes.get / ids / util / register` |
 | `js/stage/stage-sharecard-pop.js` | 181 | シェア画像のポップガチャ（スタジオ・インディゴ枠・カプセル・シール）。themes.js のあとに読み込み、`register` で自分を足す |
 | `js/stage/stage-sharecard.js` | 272 | シェア画像の共通レイアウト。`StageShareCard.draw(ctx, result, {themeId, brand}) / render / toBlob / wrapText` |
 | `js/stage/stage-share-ui.js` | 152 | 画像のプレビュー・保存（`<a download>`）・シェア（Web Share API、使える端末だけ）・長押し保存の案内のモーダル |
@@ -54,7 +54,7 @@ STATUS: STAGE3_DONE
 | `css/stage/share.css` | 61 | シェアモーダル（iframe 内ではボタンの近くに出す） |
 | `embed-builder.html` + `js/builder/embed-builder.js` + `js/builder/builder-copy.js` + `css/builder.css` | 177 / 281 / 40 / 165 | 占い師向けの埋め込みコード生成ツール（`noindex`） |
 | `tests/stage-embed.test.js` | 287 | 安全化・コード生成・偽 DOM での表示・builder の静的検査 |
-| `tests/stage-sharecard.test.js` | 447 | 4テーマ × 260 KIN で描画、はみ出しなし、生年月日なし、モーダルの動き |
+| `tests/stage-sharecard.test.js` | 447 | 3テーマ × 260 KIN で描画、はみ出しなし、生年月日なし、モーダルの動き |
 - 変更: `stage.html`（屋号・CTA・シェアボタンの受け皿と script/link の追加）、`js/stage/stage-controller.js`（URL 設定の適用、テーマ固定、シェアボタン、`StageApp.getConfig()`）。
 - 1段階目のファイル（契約・アダプター・音・演出・テーマ）の説明は git の前の版（commit `8b68950` の本ファイル）を参照。仕組みは変わっていない。
 - `StageApp` に `getConfig()` を追加（安全化済みの URL 設定を返す）。
@@ -81,7 +81,7 @@ npm test                                   # 全部
 node --test "tests/*.test.js"              # Stage だけ（160件）
 ```
 画面は `python -m http.server` で配信して `http://127.0.0.1:8000/stage.html` と `http://127.0.0.1:8000/embed-builder.html`。
-例: `stage.html?theme=fever&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
+例: `stage.html?theme=pop&lockTheme=1&brand=星読みサロン&ctaText=LINEで予約する&ctaUrl=https://lin.ee/xxxx`
 （`file://` でも開けるが、builder の「見本の結果で確認」と高さ自動調整は http(s) のときだけ動く）
 
 ## 9. 星灯りタロットの3D演出（Three.js）
@@ -141,7 +141,7 @@ node --test "tests/*.test.js"              # Stage だけ（160件）
 ## 12. タロット・ポップはレア度を出さない（2026-12-10）
 - 鑑定に優劣を付けないため、星灯りタロットとポップガチャは R / SR / SSR / UR を出さない。結果画面は `.rc-rank { display:none }`＋`.rc-top { justify-content:center }`（KIN バッジが中央）。共有画像も KIN バッジだけを中央に描く（`stage-sharecard-themes.js` の tarot、`stage-sharecard-pop.js`）。
 - 黒KIN・絶対拡張KIN などのタグ（`.rc-tags` / `paintTag`）はそのまま。タグ欄の aria-label は「特別なKINの印」。
-- 和モダン・確変はレア度を出す（変えていない）。データ契約の `result.rarity` もそのまま。
+- 和モダン・確変はレア度を出す（変えていない）。（和モダン・確変は削除済み＝第15節。レア度の計算は残している）データ契約の `result.rarity` もそのまま。
 - テスト: `tests/stage-sharecard.test.js` の a)（tarot/pop はレア度を描かない、他は描く）と n)、`tests/stage-polish-css.test.js` の p6)。
 
 ## 13. 星巡りの刻（chrono）＝5つ目で初期表示の主役テーマ（2026-12-10）
@@ -173,3 +173,13 @@ node --test "tests/*.test.js"              # Stage だけ（160件）
 - テスト: `tests/stage-tarot-acts.test.js`・`tests/stage-pop-acts.test.js` を追加。敵対レビュー（重大なし）の指摘＝細い画面でめくる瞬間にカードの角が切れる計算・ポップの音の長さと停止の場面テスト・タロットの安全タイマー・開封前のメダルの表の隠し・遅れた音が溜めに食い込む件、を直した。
   - 直した値: めくりの outBack 1.8→1.4・rz 最大 0.22→0.14・めくる瞬間から 5.25 にかけてカメラを 0.96→1.0 へ少し引く（細い画面で角の最大が半幅の 1.06 倍→0.94 倍）。gather が予定より 100ms 以上遅れたら harprise を鳴らさない（溜めに食い込むため）。ポップの swell は開封までに終わる長さ（0.25s）。タロットの安全タイマーは1枚も描いていなければ待機に入らない（ポップと同じ `drawn`）。ポップは最初のフレームを描くまで resize で描かない。
 - 未確認: 実機（GPU）での重さ・金粉や光の見え方・音の聞こえ方。確認は Chrome headless のソフトウェア描画だけ。
+
+## 15. 和モダン・確変フィーバーを削除（2026-12-12）
+幸太朗さんの判断「和モダンと確変は使わない」で、2テーマを完全に取り除いた。残るのは星巡りの刻（chrono・初期表示）・星灯りタロット（tarot）・ポップガチャ（pop）の3つ。
+- 消したファイル（`git rm`。git の記録から戻せる）: `js/stage/themes/wamodern.js`・`fever.js`、`css/stage/theme-wamodern.css`・`theme-fever.css`。
+- 参照を外した所: `stage.html`（link・script・背景の div）、`embed-builder.html`（script）、`stage-params.js`（`DEFAULT_THEME_IDS` は `['chrono','tarot','pop']`）、`stage-sharecard-themes.js`（IDS と、和モダン・確変のシェア画像の描き分け）、`stage-sounds.js`（和モダン用 suzu・hyoshigi・ton と、フィーバー用 beep・sweep・chord・kira。ほかのテーマからは使われていないことを確認して削除）、`base.css`（背景の切替と、5つ並べ用のチップ規則）、`scripts/build-stage-zip.mjs`（説明文は「3つ」）。
+- チップの並び: 6列グリッドで1つが2列ぶんなので、3つなら1段に3つ（PC・スマホとも）。1つ・2つのときの中央寄せと、4つのとき 2×2 の規則は残した。
+- 古い指定の扱い: URL の `theme=wamodern`／`theme=fever`、埋め込みの設定、localStorage に残った古いテーマは、エラーにせず一覧の先頭（chrono）へ戻る（`stage-params.js` が登録外の id を無視、`stage-embed.js` が先頭を使う、`stage-controller.js` が保存済みの無効な id を捨てて chrono にし、保存も直す）。シェア画像の `themeId` が古い id でも tarot の絵になる（従来の「未知は tarot」）。テストで固定済み（stage-embed の p3b、stage-chrono-flow の r2b、stage-sharecard の f）。
+- 残した仕組み（将来のため）: レア度（`result.rarity`・R/SR/SSR/UR。adapter・契約・結果カードのタグ欄・シェア画像で使用中。`.rc-rank` は3テーマとも非表示）、結果ごとに演出時間を変える `durationFor`（今はどのテーマも使わない。試験は偽のテーマで確認）、待機しないテーマを5秒（`NON_HOLD_MAX`）で打ち切る仕組み（試験は `tests/helpers/hold-world.js` の偽テーマ `plain`）。
+- 古い記述: 第9〜14節ほかに残る和モダン・確変・「5テーマ」の言及は当時の記録（削除済み）。`docs/REVIEW_stage1.md` も当時のまま。`docs/LAUNCH_KIT_stage.md`（販売用の文面）は「4テーマ」のまま更新していない（星巡りの刻が入っていない古い版）。
+

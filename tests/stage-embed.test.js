@@ -55,9 +55,9 @@ test('p2) sanitizeText は制御文字・書字方向の制御を消し、長さ
 });
 
 test('p3) parse: テーマ・フラグ・屋号・CTA を安全に読む', () => {
-    const r = P.parse(q({ theme: 'fever', lockTheme: '1', embed: 'true', brand: 'サロン・ルナ', ctaText: 'LINEで予約', ctaUrl: 'https://lin.ee/abc' }));
+    const r = P.parse(q({ theme: 'pop', lockTheme: '1', embed: 'true', brand: 'サロン・ルナ', ctaText: 'LINEで予約', ctaUrl: 'https://lin.ee/abc' }));
     assert.deepEqual(r, {
-        theme: 'fever', lockTheme: true, embed: true, brand: 'サロン・ルナ',
+        theme: 'pop', lockTheme: true, embed: true, brand: 'サロン・ルナ',
         cta: { text: 'LINEで予約', url: 'https://lin.ee/abc', host: 'lin.ee' }
     });
     // 何も無ければ既定値
@@ -65,7 +65,7 @@ test('p3) parse: テーマ・フラグ・屋号・CTA を安全に読む', () =>
     assert.deepEqual(P.parse(undefined), P.parse(''));
     // 未登録テーマ・変な値は無視
     ['TAROT ', 'Pop', 'Chrono'].forEach((t) => assert.ok(P.parse(q({ theme: t })).theme, t));
-    assert.deepEqual(P.DEFAULT_THEME_IDS, ['chrono', 'tarot', 'wamodern', 'pop', 'fever'], '主役テーマ（星巡りの刻）が先頭');
+    assert.deepEqual(P.DEFAULT_THEME_IDS, ['chrono', 'tarot', 'pop'], '3テーマ。主役テーマ（星巡りの刻）が先頭');
     assert.equal(P.parse(q({ theme: 'chrono' })).theme, 'chrono');
     ['unknown', '../tarot', 'tarot<script>', '', 'constructor', '__proto__'].forEach((t) => assert.equal(P.parse(q({ theme: t })).theme, null, t));
     assert.equal(P.parse(q({ theme: 'sanmei' }), { themeIds: ['sanmei'] }).theme, 'sanmei');
@@ -114,7 +114,18 @@ test('e2) resolveBase: 設置先は http(s)。file: は警告つき。他は拒�
 });
 
 const BASE = 'https://example.com/maya/stage.html';
-const EVIL = { brand: '"><script>alert(1)</script>\'`&', theme: 'wamodern', lockTheme: true, ctaText: '</script><img src=x onerror=alert(1)>', ctaUrl: 'https://lin.ee/abc?x="<>' };
+const EVIL = { brand: '"><script>alert(1)</script>\'`&', theme: 'tarot', lockTheme: true, ctaText: '</script><img src=x onerror=alert(1)>', ctaUrl: 'https://lin.ee/abc?x="<>' };
+
+test('p3b) 削除したテーマ（wamodern・fever・和モダン）を URL や設定で指定されても、エラーにせず初期テーマ（chrono）へ戻る', () => {
+    ['wamodern', 'fever', 'WaModern', ' FEVER '].forEach((t) => {
+        assert.equal(P.parse(q({ theme: t })).theme, null, t + ': parse は無視（null）');
+        assert.equal(P.parse(q({ theme: t }), { themeIds: ['chrono', 'tarot', 'pop'] }).theme, null, t);
+        assert.equal(E.normalizeConfig({ theme: t }, ['chrono', 'tarot', 'pop']).config.theme, 'chrono', t + ': 設定は先頭（chrono）');
+        assert.equal(E.normalizeConfig({ theme: t }).config.theme, 'chrono', t + ': 一覧の指定なしでも chrono');
+        assert.match(E.buildStageUrl(BASE, { theme: t }), /[?&]theme=chrono(&|$)/, t + ': 作る URL は chrono');
+    });
+    assert.ok(!P.DEFAULT_THEME_IDS.includes('wamodern') && !P.DEFAULT_THEME_IDS.includes('fever'));
+});
 
 test('e3) buildStageUrl: 往復で同じ設定に戻り、embed の有無を切り替えられる', () => {
     const line = E.buildStageUrl(BASE, EVIL, { embed: false });
@@ -122,7 +133,7 @@ test('e3) buildStageUrl: 往復で同じ設定に戻り、embed の有無を切�
     assert.ok(line.startsWith(BASE + '?'));
     assert.equal(/[<>"'`\s]/.test(line), false, '生の危ない文字が URL に出ない: ' + line);
     const back = P.parse(new URL(line).search);
-    assert.equal(back.theme, 'wamodern');
+    assert.equal(back.theme, 'tarot');
     assert.equal(back.lockTheme, true);
     assert.equal(back.embed, false);
     assert.equal(back.brand, P.sanitizeText(EVIL.brand, 30));
@@ -245,7 +256,7 @@ function runEmbedUI(search, opts) {
     });
     ctx.parent = parent || ctx;
     ['js/stage/stage-params.js', 'js/stage/stage-embed-ui.js'].forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
-    const cfg = ctx.StageEmbedUI.init(['chrono', 'tarot', 'wamodern', 'pop', 'fever']);
+    const cfg = ctx.StageEmbedUI.init(['chrono', 'tarot', 'pop']);
     return { els, ctx, cfg, posted };
 }
 

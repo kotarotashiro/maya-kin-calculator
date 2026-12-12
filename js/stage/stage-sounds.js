@@ -59,27 +59,6 @@
         });
     });
 
-    // ---- wamodern: 鈴・拍子木・落款 ----
-    def('suzu', (a) => {
-        [[1, 0.1], [2.76, 0.07], [5.4, 0.04], [8.9, 0.02]].forEach((p, i) => {
-            a.tone({ freq: 2300 * p[0], gain: p[1], dur: 1.3 - i * 0.2, attack: 0.002 });
-        });
-        [0.09, 0.2, 0.3].forEach((t) => a.tone({ freq: 3400 + t * 900, gain: 0.04, dur: 0.5, at: t, attack: 0.002 }));
-    });
-    def('hyoshigi', (a, o) => {
-        const hit = (at) => {
-            a.noise({ at, dur: 0.05, gain: 0.35, filter: 'bandpass', freq: 2400, q: 1.2 });
-            a.tone({ freq: 820, freqEnd: 560, type: 'triangle', dur: 0.12, gain: 0.3, at, attack: 0.001 });
-        };
-        hit(0);
-        if (o.double !== false) hit(0.17);
-    });
-    def('ton', (a) => { // 落款を押す重い音
-        a.tone({ freq: 140, freqEnd: 48, dur: 0.5, gain: 0.5, attack: 0.002 });
-        a.noise({ dur: 0.16, gain: 0.25, filter: 'lowpass', freq: 600, q: 0.7 });
-        a.tone({ freq: 1760, dur: 0.9, gain: 0.04, at: 0.03 });
-    });
-
     // ---- pop: ガチャ・宝箱 ----
     def('shake', (a, o) => {
         const n = o.count || 3;
@@ -160,29 +139,5 @@
             a.tone({ freq: f, dur: 2.2, gain: 0.085 - i * 0.012, attack: 0.012 });
             a.tone({ freq: f * 2, dur: 1.1, gain: 0.018, attack: 0.008 });
         });
-    });
-
-    // ---- fever: カウントダウン・昇格 ----
-    def('beep', (a, o) => {
-        a.tone({ freq: o.freq || 880, type: 'square', dur: 0.16, gain: 0.12, attack: 0.002 });
-    });
-    def('sweep', (a, o) => {
-        const d = o.dur || 0.45;
-        a.tone({ freq: 180, freqEnd: 1800, type: 'sawtooth', dur: d, gain: 0.09, attack: 0.02 });
-        a.noise({ dur: d, gain: 0.07, filter: 'bandpass', freq: 3000, q: 0.6 });
-    });
-    def('chord', (a, o) => { // 昇格の和音。step が上がるほど高く厚く
-        const step = o.step || 1;
-        const root0 = 261.63 * Math.pow(2, (step * 2) / 12);
-        [1, 1.25, 1.5, 2].forEach((m) => {
-            a.tone({ freq: root0 * m, type: 'sawtooth', dur: 0.5, gain: 0.07, attack: 0.004 });
-        });
-        a.tone({ freq: 90 + step * 10, freqEnd: 45, dur: 0.3, gain: 0.3, attack: 0.002 });
-    });
-    def('kira', (a, o) => {
-        const n = o.count || 9;
-        for (let i = 0; i < n; i++) {
-            a.tone({ freq: 1800 + Math.random() * 3000, type: 'triangle', dur: 0.28, gain: 0.04, at: i * 0.045 });
-        }
     });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

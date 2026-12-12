@@ -236,10 +236,10 @@ test('h6) CSS 版: holdBegin が渡されなければ（低モーション・他
 
 // ---------- 3) controller ----------
 
-test('h7) controller: 待機するテーマには holdBegin を渡す。他のテーマ（和モダン・フィーバー・待機なし）には渡さず、待機フラグも無い', async () => {
+test('h7) controller: 待機するテーマには holdBegin を渡す。待機なしのテーマ（plain）には渡さず、待機フラグも無い', async () => {
     const A = appWorld(false);
     assert.equal(A.sb.StageThemes.get('tarot').holdsForTap, true);
-    ['wamodern', 'fever'].forEach((id) => assert.equal(A.sb.StageThemes.get(id).holdsForTap, undefined, id));
+    assert.equal(A.sb.StageThemes.get('plain').holdsForTap, undefined, '待機なしのテーマには待機フラグが無い');
     assert.equal(A.sb.StageThemes.get('pop').holdsForTap, true, 'ポップも待機する（tests/stage-pop3d.test.js・stage-pop-flow.test.js）');
     const o1 = runApp(A, 'plain');
     await advance(A.W, 100);

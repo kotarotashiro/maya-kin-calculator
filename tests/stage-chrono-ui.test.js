@@ -67,7 +67,7 @@ function assertInside(f, label) {
 test('c1) 星巡りのシェアカード: 全260KINで描け、レア度は描かず、KIN・紋章名・タグは描く。戻り値の形・縦に収まる', () => {
     const T = StageShareThemes.get('chrono');
     assert.equal(T.id, 'chrono');
-    assert.deepEqual(StageShareThemes.ids(), ['chrono', 'tarot', 'wamodern', 'pop', 'fever']);
+    assert.deepEqual(StageShareThemes.ids(), ['chrono', 'tarot', 'pop']);
     assert.equal(ALL.size, 260);
     let short = 0;
     for (const r of ALL.values()) {
@@ -119,7 +119,7 @@ test('c3) 星巡りのシェアカード: 外部画像なし・3重の天球儀�
     assert.ok(a.calls.filter((c) => c.startsWith('ellipse:')).length >= 3, '3重のリング（楕円）');
     const fonts = new Set(a.fills().map((t) => (/"([^"]+)"/.exec(t.font) || [])[1]));
     assert.ok(fonts.has('Cinzel') && fonts.has('Shippori Mincho'));
-    ['tarot', 'wamodern', 'pop', 'fever'].forEach((id) => assert.notEqual(a.calls.join('|'), draw(kin114, { themeId: id }).calls.join('|'), id));
+    ['tarot', 'pop'].forEach((id) => assert.notEqual(a.calls.join('|'), draw(kin114, { themeId: id }).calls.join('|'), id));
     // 白KINなど明るい・暗い紋章色でも文字は描ける。暗い色は背景に沈まないよう明るくなる
     const T = StageShareThemes.get('chrono');
     assert.notEqual(T.pal({ accent: '#000000' }).accent, '#000000');
@@ -171,7 +171,7 @@ test('c5) theme-chrono.css: レア度を隠し KIN 札を中央に・鑑定文�
         assert.ok(/^(body\[data-theme="chrono"\]|\.bg-chrono|body\[data-has-cta="1"\]\[data-theme="chrono"\])/.test(s), '他テーマに漏れる規則: ' + s);
     }));
     // 他テーマの CSS に chrono は出てこない（チップの並びは base.css の共通規則）
-    ['tarot', 'wamodern', 'pop', 'pop-play', 'fever'].forEach((id) => assert.ok(!/chrono/.test(read('css/stage/theme-' + id + '.css')), id));
+    ['tarot', 'pop', 'pop-play'].forEach((id) => assert.ok(!/chrono/.test(read('css/stage/theme-' + id + '.css')), id));
 });
 
 test('c6) 配色と背景: 漆黒ネイビー・真鍮・白銀・シャンパンゴールド、背景は --chrono-bg-cosmos（無ければ濃紺のグラデーション）。base.css に .bg-chrono の表示', () => {
@@ -222,7 +222,7 @@ test('c8) stage.html: 初期テーマは chrono（body・theme-color・背景・
 test('c9) 初期テーマと選択肢: DEFAULT_THEME_IDS の先頭は chrono。ビルダーも chrono.js を tarot.js より先に読む（先頭・初期）', () => {
     const ctx = vm.createContext({});
     vm.runInContext(read('js/stage/stage-params.js'), ctx);
-    assert.deepEqual(Array.from(ctx.StageParams.DEFAULT_THEME_IDS), ['chrono', 'tarot', 'wamodern', 'pop', 'fever']);
+    assert.deepEqual(Array.from(ctx.StageParams.DEFAULT_THEME_IDS), ['chrono', 'tarot', 'pop']);
     const b = read('embed-builder.html');
     assert.ok(b.indexOf('js/stage/themes/chrono.js') > 0 && b.indexOf('js/stage/themes/chrono.js') < b.indexOf('js/stage/themes/tarot.js'));
     assert.match(read('js/builder/embed-builder.js'), /input\.checked = i === 0;/, '先頭のテーマが初期選択');
@@ -231,15 +231,16 @@ test('c9) 初期テーマと選択肢: DEFAULT_THEME_IDS の先頭は chrono。�
 // ---------- 配布 ZIP ----------
 function walk(dir, out = []) { fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p, out); else out.push(p); }); return out; }
 
-test('c10) 配布ZIP: css/stage・js/stage ごと同梱（新しいファイルも入る）。.py・.jpg・.md は入らない。説明文は5テーマ', () => {
+test('c10) 配布ZIP: css/stage・js/stage ごと同梱（新しいファイルも入る）。.py・.jpg・.md は入らない。説明文は3テーマ', () => {
     const z = read('scripts/build-stage-zip.mjs');
     ['"css/stage"', '"js/stage"', '"stage.html"', '"embed-builder.html"'].forEach((s) => assert.ok(z.includes(s), s));
     ['css/stage', 'js/stage'].forEach((d) => walk(path.join(ROOT, d)).forEach((f) => assert.ok(!/\.(py|jpe?g|md|png)$/i.test(f), '同梱される所に不要なファイル: ' + f)));
     assert.ok(fs.existsSync(path.join(ROOT, 'css/stage/theme-chrono.css')) && fs.existsSync(path.join(ROOT, 'js/stage/stage-sharecard-chrono.js')) && fs.existsSync(path.join(ROOT, 'js/stage/assets/chrono-textures.js')));
-    assert.match(z, /5つの演出テーマつきマヤ暦KIN診断/);
-    assert.match(z, /5つのテーマを切り替えられます/);
+    assert.match(z, /3つの演出テーマつきマヤ暦KIN診断/);
+    assert.match(z, /3つのテーマを切り替えられます/);
     assert.match(z, /星巡りの刻/);
-    assert.ok(!/4つの/.test(z), '「4つ」の記述が残っている');
+    assert.ok(!/[45]つの/.test(z), '「4つ」「5つ」の記述が残っている');
+    assert.ok(!/和モダン|確変/.test(z), '削除したテーマの説明が残っている');
 });
 
 test('c11) 新しいファイルは500行以内で、シェア画像は HTML 文字列・外部接続・乱数・時刻を使わない', () => {

@@ -222,7 +222,7 @@ test('l) 静的: stage.html は素材・3D 部品を pop.js の前に、CSS を 
     assert.ok(at('assets/pop-textures.js" defer') > at('assets/tarot-textures.js'));
     assert.ok(at('themes/pop-3d-medal.js') > at('themes/tarot.js') && at('themes/pop-3d-medal.js') < at('themes/pop-3d-motion.js') && at('themes/pop-3d-motion.js') < at('themes/pop-3d.js') && at('themes/pop-3d-crowd.js') < at('themes/pop-3d.js') && at('themes/pop-3d.js') < at('themes/pop.js'));
     assert.ok(at('themes/tarot-3d-hold.js') < at('themes/pop-3d.js'), '待機の部品は 3D より前');
-    assert.ok(at('css/stage/theme-pop-play.css') > at('css/stage/theme-pop.css') && at('css/stage/theme-pop-play.css') < at('css/stage/theme-fever.css'));
+    assert.ok(at('css/stage/theme-pop-play.css') > at('css/stage/theme-pop.css') && at('css/stage/theme-pop-play.css') < at('css/stage/embed.css'));
     const zip = read('scripts/build-stage-zip.mjs');
     ['"css/stage"', '"js/stage"', '"js/vendor"'].forEach((k) => assert.ok(zip.includes(k), k));
 });

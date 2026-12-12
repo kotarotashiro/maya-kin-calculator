@@ -24,12 +24,13 @@ test('p2) 420px 以下: 西暦・月・日は 1.15fr 1fr 1fr・16px・矢印を�
     assert.ok(base.indexOf('max-width: 359px') > base.indexOf('max-width: 420px'));
 });
 
-test('p3) テーマチップ: 6 列のグリッドで1つが2列ぶん（PCもスマホも）。5つなら上3つ＋下2つを中央に、4つなら 2×2（1つだけ孤立しない）', () => {
+test('p3) テーマチップ: 6 列のグリッドで1つが2列ぶん（PCもスマホも）。3つなら1段に3つ、4つなら 2×2、1つ・2つなら中央（1つだけ孤立しない）', () => {
     const m = base;
     assert.match(m, /\.chips \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
     assert.match(m, /\.chip \{\n\s+grid-column: span 2;/);
-    assert.match(m, /\.chip:nth-child\(4\):nth-last-child\(2\) \{ grid-column: 2 \/ span 2; \}/, '5つのとき4番目は2〜3列');
-    assert.match(m, /\.chip:nth-child\(5\):nth-last-child\(1\) \{ grid-column: 4 \/ span 2; \}/, '5つのとき5番目は4〜5列');
+    assert.ok(!/nth-child\(5\)/.test(m), '5つ用の規則は削除済み（テーマは3つ）');
+    assert.match(m, /\.chip:only-child \{ grid-column: 3 \/ span 2; \}/, '1つなら中央');
+    assert.match(m, /\.chip:first-child:nth-last-child\(2\) \{ grid-column: 2 \/ span 2; \}/, '2つなら中央寄せ（2〜3列と4〜5列）');
     assert.match(m, /\.chip:first-child:nth-last-child\(4\) ~ \.chip \{ grid-column: span 3; \}/, '4つなら 2×2');
     assert.match(read('css/stage/theme-tarot.css'), /body\[data-theme="tarot"\] \.chip \{ justify-self: center; \}/, 'タロットの下線は文字幅');
 });
@@ -51,13 +52,13 @@ test('p5) 鑑定文（.rc-message）は左揃え（base・ポップ）。スキ�
     assert.match(read('js/stage/stage-controller.js'), /const holdBegin = \(\) => \{[^}]*UI\.\$\('btn-skip'\)\.disabled = true;/);
 });
 
-test('p6) 星巡り・タロット・ポップはレア度（.rc-rank）を出さず、KIN バッジを中央に。和モダン・確変はレア度を隠さない。タグ欄の名前は「特別なKINの印」', () => {
+test('p6) 星巡り・タロット・ポップはレア度（.rc-rank）を出さず、KIN バッジを中央に。削除した和モダン・確変のCSSは無い。タグ欄の名前は「特別なKINの印」', () => {
     ['chrono', 'tarot', 'pop'].forEach((id) => {
         const css = read('css/stage/theme-' + id + '.css');
         assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-rank \\{ display: none; \\}'), id);
         assert.match(css, new RegExp('body\\[data-theme="' + id + '"\\] \\.rc-top \\{ justify-content: center; \\}'), id);
     });
     assert.ok(!/popRank/.test(read('css/stage/theme-pop.css')), 'ポップのシール用アニメが残っている');
-    ['wamodern', 'fever'].forEach((id) => assert.ok(!/\.rc-rank \{[^}]*display: none/.test(read('css/stage/theme-' + id + '.css')), id + ' はレア度を出す'));
+    ['wamodern', 'fever'].forEach((id) => assert.ok(!fs.existsSync(path.join(__dirname, '..', 'css/stage/theme-' + id + '.css')) && !fs.existsSync(path.join(__dirname, '..', 'js/stage/themes/' + id + '.js')), id + ' のファイルは削除済み'));
     assert.match(read('stage.html'), /id="rc-tags" class="rc-tags" aria-label="特別なKINの印"/);
 });

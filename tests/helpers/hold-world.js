@@ -79,9 +79,7 @@ function appWorld(reduced) {
     };
     logs.audio = { stopAll: 0 };
     sb.StageAudio = { unlock() {}, play: () => true, stopAll() { logs.audio.stopAll++; }, toggleMuted: () => false, isMuted: () => false };
-    vm.runInContext(read('js/stage/themes/wamodern.js'), sb);
     vm.runInContext(read('js/stage/themes/pop.js'), sb);
-    vm.runInContext(read('js/stage/themes/fever.js'), sb);
     vm.runInContext(read('js/stage/themes/tarot.js'), sb);
     // 試験用: 待機するテーマと、待機しないテーマ（自動演出 4600ms）
     const seen = {};

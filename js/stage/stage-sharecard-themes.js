@@ -1,5 +1,5 @@
 /**
- * Stage Edition: シェアカード画像のテーマ5種（Canvas の図形と文字だけで描く。外部画像なし）
+ * Stage Edition: シェアカード画像のテーマ3種（Canvas の図形と文字だけで描く。外部画像なし）
  * 読み込み時に DOM を触らない。公開: StageShareThemes = { get(id), ids(), register(id, theme), util }
  * 星巡りの刻は stage-sharecard-chrono.js、ポップは stage-sharecard-pop.js（どちらもこのファイルのあとに読み込む）
  *
@@ -15,7 +15,6 @@
     const TAU = Math.PI * 2;
     const SERIF = '"Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
     const CINZEL = '"Cinzel", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif';
-    const GOTHIC = '"Noto Sans JP", system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
 
     // ---------- 小物 ----------
     const U = {};
@@ -152,184 +151,10 @@
         };
     })();
 
-    // ---------- 2. 和モダン金箔 ----------
-    const wamodern = (() => {
-        const PAPER = '#efe6d2', INK = '#1c1612', RED = '#b3271b', GOLD = '#b98f3b', BROWN = '#6b5a44';
-        const f = U.fonts({ display: SERIF, body: SERIF, en: SERIF });
-        const fleck = (ctx, rnd, x, y, s, a) => {
-            const n = 4 + Math.floor(rnd() * 3);
-            ctx.beginPath();
-            for (let i = 0; i < n; i++) { const t = i / n * TAU + rnd() * 0.8, d = s * (0.5 + rnd() * 0.7); ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(t) * d * 1.4, y + Math.sin(t) * d); }
-            ctx.closePath(); ctx.fillStyle = U.rgba(['#e6c15a', '#f3dc8e', '#c99a2e'][Math.floor(rnd() * 3)], a); ctx.fill();
-        };
-        const hanko = (ctx, cx, cy, s, text, rot, rnd, fontSize) => {
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-            U.rr(ctx, -s / 2, -s / 2, s, s, 8); ctx.fillStyle = RED; ctx.fill();
-            ctx.strokeStyle = 'rgba(255,242,220,.85)'; ctx.lineWidth = Math.max(2, s / 30); U.rr(ctx, -s / 2 + s * 0.07, -s / 2 + s * 0.07, s * 0.86, s * 0.86, 4); ctx.stroke();
-            ctx.fillStyle = 'rgba(239,230,210,.55)';
-            for (let i = 0; i < 16; i++) { U.circle(ctx, (rnd() - 0.5) * s * 0.9, (rnd() - 0.5) * s * 0.9, 1 + rnd() * 2.4); ctx.fill(); }
-            ctx.fillStyle = '#fff2dc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = f('display', fontSize, 700); U.text(ctx, text, 0, 2, s * 0.8);
-            ctx.restore();
-        };
-        return {
-            id: 'wamodern', f, titleW: 700, msgW: 500, leadW: 700,
-            load: [['700', 'Shippori Mincho'], ['500', 'Shippori Mincho']],
-            sample: 'マヤ暦　運命の紋章KIN診断提供占SR',
-            zone: { l: 170, r: 910, top: 340, bottom: 1650 }, gap: 52,
-            size: { title: 150, titleMin: 44, sub: 42, lead: 50, leadLH: 74, msg: 42, msgLH: 78, msgPadX: 20, msgPadY: 50, msgLines: 5 },
-            sub: { kind: 'body', w: 500, spaced: true },
-            kw: { font: f('body', 34, 500), padX: 28, h: 68, gap: 16, rowGap: 14, ink: () => INK },
-            tag: { font: f('body', 36, 700), padX: 34, h: 72, gap: 16, rowGap: 14, ink: () => '#fff2dc' },
-            pal: (R) => ({ accent: R.accent, sub: '#8a6a28', lead: INK, msg: '#2a2018' }),
-            paintBackground(ctx, W, H, R) {
-                ctx.fillStyle = '#0d0a08'; ctx.fillRect(0, 0, W, H);
-                ctx.fillStyle = U.rg(ctx, W / 2, 300, 0, 1200, [[0, 'rgba(120,90,40,.3)'], [1, 'rgba(120,90,40,0)']]); ctx.fillRect(0, 0, W, H);
-                const rnd = U.rng(U.hash('wa' + R.key));
-                for (let i = 0; i < 70; i++) fleck(ctx, rnd, rnd() * W, rnd() * H, 2 + rnd() * 5, 0.5 + rnd() * 0.4);
-            },
-            paintFrame(ctx, W, H, R) {
-                const x = 84, y = 96, w = W - 168, h = H - 192, rnd = U.rng(U.hash('wb' + R.key));
-                ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12; ctx.fillStyle = PAPER; ctx.fillRect(x, y, w, h);
-                U.flat(ctx);
-                ctx.fillStyle = U.rg(ctx, W / 2, H * 0.4, 100, 1200, [[0, 'rgba(255,250,235,.55)'], [1, 'rgba(150,110,60,.2)']]); ctx.fillRect(x, y, w, h);
-                ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.lineCap = 'round';
-                for (let i = 0; i < 320; i++) {
-                    const px = x + rnd() * w, py = y + rnd() * h, a = (rnd() - 0.5) * 0.4 + (rnd() < 0.25 ? Math.PI / 2 : 0), len = 30 + rnd() * 140;
-                    ctx.strokeStyle = 'rgba(120,90,50,' + (0.04 + rnd() * 0.07).toFixed(3) + ')'; ctx.lineWidth = 1 + rnd() * 1.2;
-                    U.line(ctx, px, py, px + Math.cos(a) * len, py + Math.sin(a) * len);
-                }
-                for (let i = 0; i < 90; i++) {
-                    const tl = i % 2 === 0, dx = Math.pow(rnd(), 2.2) * 420, dy = Math.pow(rnd(), 2.2) * 300;
-                    fleck(ctx, rnd, tl ? x + dx : x + w - dx, tl ? y + dy : y + h - dy, 3 + rnd() * 9, 0.55 + rnd() * 0.4);
-                }
-                ctx.restore();
-                ctx.strokeStyle = U.rgba(GOLD, 0.9); ctx.lineWidth = 2; ctx.strokeRect(x + 26, y + 26, w - 52, h - 52);
-                ctx.strokeStyle = U.rgba(GOLD, 0.5); ctx.lineWidth = 1; ctx.strokeRect(x + 38, y + 38, w - 76, h - 76);
-                hanko(ctx, 846, 238, 128, R.rank, -0.07, rnd, 48);
-            },
-            head(ctx, R, ui, pal) {
-                return { h: 150, gap: 56, paint(y) {
-                    ctx.font = f('body', 34, 500); ctx.fillStyle = BROWN; U.text(ctx, U.spaced('マヤ暦　運命の紋章'), ui.cx, y + 20, ui.w);
-                    ctx.strokeStyle = U.rgba(GOLD, 0.9); ctx.lineWidth = 2; U.line(ctx, ui.cx - 130, y + 66, ui.cx - 14, y + 66); U.line(ctx, ui.cx + 14, y + 66, ui.cx + 130, y + 66);
-                    ctx.fillStyle = RED; U.circle(ctx, ui.cx, y + 66, 5); ctx.fill();
-                    ctx.font = f('en', 62, 700); const tw = Math.min(ui.w - 70, ctx.measureText(R.badge).width), x0 = ui.cx - (tw + 56) / 2;
-                    U.circle(ctx, x0 + 14, y + 116, 14); ctx.fillStyle = pal.accent; ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
-                    ctx.fillStyle = INK; U.text(ctx, R.badge, x0 + 56 + tw / 2, y + 118, tw);
-                } };
-            },
-            paintTitle(ctx, text, cx, cy, size, maxW) {
-                ctx.font = f('display', size, 700); ctx.fillStyle = 'rgba(201,154,46,.55)'; U.text(ctx, text, cx + 4, cy + 5, maxW);
-                ctx.fillStyle = INK; U.text(ctx, text, cx, cy, maxW);
-            },
-            paintMsgBox(ctx, x, y, w, h) {
-                ctx.strokeStyle = U.rgba(GOLD, 0.9); ctx.lineWidth = 2; U.line(ctx, x, y + 8, x + w, y + 8); U.line(ctx, x, y + h - 8, x + w, y + h - 8);
-                ctx.fillStyle = RED; U.diamond(ctx, x + w / 2, y + 8, 9); ctx.fill(); U.diamond(ctx, x + w / 2, y + h - 8, 9); ctx.fill();
-            },
-            paintChip(ctx, x, y, w, h) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(150,110,40,.6)'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); },
-            paintTag(ctx, x, y, w, h) { U.rr(ctx, x, y, w, h, 4); ctx.fillStyle = RED; ctx.fill(); ctx.strokeStyle = U.rgba('#c99a2e', 0.9); ctx.lineWidth = 2; ctx.stroke(); },
-            paintFooter(ctx, W, H, ft, R) {
-                ctx.strokeStyle = U.rgba(GOLD, 0.8); ctx.lineWidth = 2; U.line(ctx, W / 2 - 220, 1676, W / 2 + 220, 1676);
-                U.foot(ctx, ft, { cx: W / 2 - 30, y1: 1730, y2: 1772, maxW: 600, f1: (s) => f('body', s, 700), s1: 40, c1: '#3a2c1e', f2: (s) => f('body', s, 500), s2: 26, c2: BROWN });
-                hanko(ctx, 886, 1750, 62, '占', 0.06, U.rng(U.hash('wh' + R.key)), 34);
-            }
-        };
-    })();
+    // ---------- 2. ポップガチャ は stage-sharecard-pop.js（register で追加。読み込み順はどちらでも可。先に読まれたら StageShareThemesPending 経由で取り込む） ----------
 
-    // ---------- 3. ポップガチャ は stage-sharecard-pop.js（register で追加。読み込み順はどちらでも可。先に読まれたら StageShareThemesPending 経由で取り込む） ----------
-
-    // ---------- 4. 激アツ確変 ----------
-    const fever = (() => {
-        const GOLD = '#ffd23f', DARK = '#5a0a05';
-        const f = U.fonts({ display: GOTHIC, body: GOTHIC, en: GOTHIC }, true);
-        const RANKC = { R: ['#ffffff', '#c9ccd8'], SR: ['#e6fbff', '#58d6ff'], SSR: ['#fff6c0', '#ffb81c'] };
-        const rankFill = (ctx, rank, x0, y0, x1, y1) => (rank === 'UR'
-            ? U.lg(ctx, x0, y0, x1, y1, [[0, '#ff3b3b'], [0.2, '#ffb13b'], [0.4, '#fff23b'], [0.6, '#3bff6e'], [0.8, '#3bb5ff'], [1, '#b43bff']])
-            : U.lg(ctx, 0, y0, 0, y1, [[0, (RANKC[rank] || RANKC.R)[0]], [1, (RANKC[rank] || RANKC.R)[1]]]));
-        const stripes = (ctx, x, y, w, h) => {
-            ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = '#12090a'; ctx.fillRect(x, y, w, h); ctx.fillStyle = GOLD;
-            for (let sx = x - h; sx < x + w; sx += 56) { ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + 28, y + h); ctx.lineTo(sx + 28 + h, y); ctx.lineTo(sx + h, y); ctx.closePath(); ctx.fill(); }
-            ctx.restore();
-        };
-        const glowStar = (ctx, x, y, r) => { ctx.shadowColor = 'rgba(255,170,40,.9)'; ctx.shadowBlur = 20; ctx.fillStyle = GOLD; U.star(ctx, x, y, r, r * 0.45); ctx.fill(); U.flat(ctx); };
-        return {
-            id: 'fever', f, titleW: 900, msgW: 700, leadW: 700,
-            load: [['900', 'Noto Sans JP'], ['700', 'Noto Sans JP']],
-            sample: 'MAYA KIN 確　変　突　入 !! マヤ暦KIN診断提供 SSR',
-            zone: { l: 100, r: 980, top: 140, bottom: 1680 }, gap: 34,
-            size: { title: 130, titleMin: 44, sub: 44, lead: 50, leadLH: 68, msg: 40, msgLH: 64, msgPadX: 36, msgPadY: 30, msgLines: 5 },
-            sub: { kind: 'body', w: 900, spaced: false },
-            kw: { font: f('body', 32, 700), padX: 34, h: 64, gap: 16, rowGap: 12, ink: () => '#fff' },
-            tag: { font: f('body', 60, 900), padX: 60, textPad: 130, h: 92, gap: 16, rowGap: 14, band: true, ink: () => '#fff', outline: { w: 10, color: DARK } },
-            pal: (R) => ({ accent: R.accent, sub: GOLD, lead: '#fff', msg: '#fff' }),
-            paintBackground(ctx, W, H, R) {
-                const cx = W / 2, cy = 400, N = 44, rnd = U.rng(U.hash('fv' + R.key));
-                ctx.fillStyle = '#0a0202'; ctx.fillRect(0, 0, W, H);
-                ctx.fillStyle = U.rg(ctx, cx, cy, 0, 1500, [[0, 'rgba(255,110,40,.95)'], [0.3, 'rgba(200,24,12,.8)'], [1, 'rgba(50,4,4,.9)']]);
-                for (let i = 0; i < N; i += 2) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 1800, i / N * TAU + 0.05, (i + 1) / N * TAU + 0.05); ctx.closePath(); ctx.fill(); }
-                ctx.fillStyle = U.rg(ctx, cx, cy, 0, 560, [[0, 'rgba(255,240,170,.75)'], [0.4, 'rgba(255,150,40,.35)'], [1, 'rgba(255,60,20,0)']]); ctx.fillRect(0, 0, W, H);
-                ctx.fillStyle = U.rg(ctx, cx, H, 0, 900, [[0, 'rgba(255,60,20,.6)'], [1, 'rgba(255,60,20,0)']]); ctx.fillRect(0, 0, W, H);
-                ctx.lineCap = 'round';
-                for (let i = 0; i < 70; i++) {
-                    const a = rnd() * TAU, r0 = 520 + rnd() * 500, r1 = r0 + 120 + rnd() * 380;
-                    ctx.strokeStyle = 'rgba(255,230,190,' + (0.06 + rnd() * 0.16).toFixed(2) + ')'; ctx.lineWidth = 2 + rnd() * 5;
-                    U.line(ctx, cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-                }
-                ctx.fillStyle = U.rg(ctx, W / 2, H / 2, 600, 1250, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.72)']]); ctx.fillRect(0, 0, W, H);
-            },
-            paintFrame(ctx, W, H) {
-                stripes(ctx, 56, 60, W - 112, 38); stripes(ctx, 56, H - 98, W - 112, 38);
-                ctx.shadowColor = 'rgba(255,70,30,.9)'; ctx.shadowBlur = 34; ctx.lineWidth = 12; ctx.strokeStyle = U.lg(ctx, 0, 0, W, H, [[0, '#fff1a8'], [0.5, '#ffb81c'], [1, '#ffe27a']]);
-                ctx.strokeRect(30, 30, W - 60, H - 60); U.flat(ctx); ctx.strokeStyle = '#ff5a2a'; ctx.lineWidth = 3; ctx.strokeRect(52, 52, W - 104, H - 104);
-                ctx.fillStyle = GOLD;
-                [[30, 30, 1, 1], [W - 30, 30, -1, 1], [30, H - 30, 1, -1], [W - 30, H - 30, -1, -1]].forEach((c) => {
-                    ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[0] + 110 * c[2], c[1]); ctx.lineTo(c[0], c[1] + 110 * c[3]); ctx.closePath(); ctx.fill();
-                });
-            },
-            head(ctx, R, ui, pal) {
-                return { h: 56 + 12 + 270 + 8 + 88, gap: 40, paint(y) {
-                    const label = '確　変　突　入 !!';
-                    ctx.font = f('en', 32, 900); const pw = Math.min(ui.w, ctx.measureText(label).width + 100), px = ui.cx - pw / 2;
-                    U.skew(ctx, px, y, pw, 56, 16); ctx.fillStyle = U.lg(ctx, 0, y, 0, y + 56, [[0, '#ff4a2a'], [1, '#b30f08']]); ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 4; ctx.stroke();
-                    ctx.fillStyle = '#fff'; U.text(ctx, label, ui.cx, y + 30, pw - 60);
-                    const cy = y + 68 + 135, rs = U.fit(ctx, R.rank, (s) => f('en', s, 900), 300, 120, ui.w * 0.82);
-                    ctx.lineJoin = 'round'; ctx.lineWidth = rs * 0.1; ctx.strokeStyle = DARK; ctx.shadowColor = 'rgba(255,120,30,.95)'; ctx.shadowBlur = 44;
-                    U.stext(ctx, R.rank, ui.cx, cy, ui.w * 0.82); U.flat(ctx);
-                    ctx.fillStyle = rankFill(ctx, R.rank, ui.l, cy - rs / 2, ui.r, cy + rs / 2); U.text(ctx, R.rank, ui.cx, cy, ui.w * 0.82);
-                    [[ui.l + 44, cy - 56, 36], [ui.l + 44, cy + 58, 24], [ui.r - 44, cy - 56, 36], [ui.r - 44, cy + 58, 24]].forEach((s) => glowStar(ctx, s[0], s[1], s[2]));
-                    const by = y + 68 + 270 + 8;
-                    ctx.font = f('en', 56, 900); const bw = Math.min(ui.w, ctx.measureText(R.badge).width + 140), bx = ui.cx - bw / 2;
-                    U.skew(ctx, bx, by, bw, 88, 20); ctx.fillStyle = U.lg(ctx, 0, by, 0, by + 88, [[0, '#fff2a0'], [1, '#ffb81c']]); ctx.fill(); ctx.strokeStyle = DARK; ctx.lineWidth = 5; ctx.stroke();
-                    U.skew(ctx, bx + 14, by + 14, 38, 60, 8); ctx.fillStyle = pal.accent; ctx.fill();
-                    ctx.fillStyle = '#2a0500'; U.text(ctx, R.badge, ui.cx + 22, by + 46, bw - 120);
-                } };
-            },
-            paintTitle(ctx, text, cx, cy, size, maxW) {
-                ctx.font = f('display', size, 900); ctx.lineJoin = 'round'; ctx.lineWidth = 16; ctx.strokeStyle = DARK; ctx.shadowColor = 'rgba(255,90,40,.85)'; ctx.shadowBlur = 30;
-                U.stext(ctx, text, cx, cy, maxW); U.flat(ctx);
-                ctx.fillStyle = U.lg(ctx, 0, cy - size / 2, 0, cy + size / 2, [[0, '#ffffff'], [0.5, GOLD], [1, '#ff6a2a']]); U.text(ctx, text, cx, cy, maxW);
-            },
-            paintMsgBox(ctx, x, y, w, h) {
-                ctx.fillStyle = 'rgba(30,4,4,.82)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
-                ctx.strokeStyle = '#ff5a2a'; ctx.lineWidth = 8;
-                [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach((c) => {
-                    ctx.beginPath(); ctx.moveTo(c[0] + 36 * c[2], c[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0], c[1] + 36 * c[3]); ctx.stroke();
-                });
-            },
-            paintChip(ctx, x, y, w, h) { U.skew(ctx, x, y, w, h, 12); ctx.fillStyle = 'rgba(255,90,42,.22)'; ctx.fill(); ctx.strokeStyle = '#ff8c46'; ctx.lineWidth = 3; ctx.stroke(); },
-            paintTag(ctx, x, y, w, h) {
-                ctx.shadowColor = 'rgba(255,80,40,.95)'; ctx.shadowBlur = 26; U.skew(ctx, x, y, w, h, 28);
-                ctx.fillStyle = U.lg(ctx, x, 0, x + w, 0, [[0, '#ff3d2e'], [0.5, '#ff9a1f'], [1, '#ff3d2e']]); ctx.fill(); U.flat(ctx); ctx.strokeStyle = GOLD; ctx.lineWidth = 5; ctx.stroke();
-                glowStar(ctx, x + 66, y + h / 2, 24); glowStar(ctx, x + w - 66, y + h / 2, 24);
-            },
-            paintFooter(ctx, W, H, ft) {
-                U.skew(ctx, 220, 1712, W - 440, 96, 22); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
-                U.foot(ctx, ft, { cx: W / 2, y1: 1746, y2: 1788, maxW: 520, f1: (s) => f('body', s, 900), s1: 38, c1: '#fff', f2: (s) => f('body', s, 700), s2: 24, c2: GOLD });
-            }
-        };
-    })();
-
-    const themes = { tarot, wamodern, fever };
-    const IDS = ['chrono', 'tarot', 'wamodern', 'pop', 'fever'];
+    const themes = { tarot };
+    const IDS = ['chrono', 'tarot', 'pop'];
 
     const warned = {};
     root.StageShareThemes = {
