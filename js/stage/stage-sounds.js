@@ -140,4 +140,19 @@
             a.tone({ freq: f * 2, dur: 1.1, gain: 0.018, attack: 0.008 });
         });
     });
+
+    // ---- 結果ページに着いた瞬間の小さな余韻（stage-result-fx.js が鳴らす。どれも 1.5 秒以内・ごく静かに）----
+    def('rfxChrono', (a) => { // 星巡りの刻: 真鍮の澄んだ2音（完全5度）が重なって消える
+        a.tone({ freq: 659.25, dur: 1.5, gain: 0.05, attack: 0.012 });
+        a.tone({ freq: 987.77, dur: 1.3, gain: 0.032, attack: 0.012, at: 0.1 });
+        a.tone({ freq: 1975.5, dur: 0.8, gain: 0.012, attack: 0.008, at: 0.1 });
+    });
+    def('rfxTarot', (a) => { // 星灯りタロット: やわらかいベル1つ
+        [[1, 0.075, 1.6], [2.01, 0.03, 1.1], [2.76, 0.014, 0.7]].forEach((p) => a.tone({ freq: 880 * p[0], gain: p[1], dur: p[2], attack: 0.004 }));
+    });
+    def('rfxPop', (a) => { // ポップガチャ: 短い「ぴろん」
+        a.tone({ freq: 784, type: 'triangle', dur: 0.14, gain: 0.05, attack: 0.002 });
+        a.tone({ freq: 1174.7, type: 'triangle', dur: 0.2, gain: 0.05, attack: 0.002, at: 0.08 });
+        a.tone({ freq: 1568, dur: 0.4, gain: 0.022, attack: 0.004, at: 0.16 });
+    });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

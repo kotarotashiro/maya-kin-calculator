@@ -143,7 +143,7 @@ async function toHold(W, extra) {
 }
 const medalRot = (W) => W.c.groups.find((g) => g.children.length === 6).rotation;
 
-test('g1) 待機: 7 秒で onHold を呼んで終わらず、ボタン（pp-hold-btn・「タップして結果をみる」）が出る。30秒たっても進まない。タップで 450ms フェードして終わる', async () => {
+test('g1) 待機: 7 秒で onHold を呼んで終わらず、ボタン（pp-hold-btn・「タップして結果をみる」）が出る。30秒たっても進まない。タップで 220ms フェードして終わる', async () => {
     results.holds = 0;
     const W = makePopWorld({});
     const s = await toHold(W);
@@ -158,9 +158,9 @@ test('g1) 待機: 7 秒で onHold を呼んで終わらず、ボタン（pp-hold
     await tap(W);
     const cv = W.c.canvases.find((x) => x.className === 'pp3d-canvas');
     assert.equal(cv.style.opacity, '0', 'メダルがフェードアウトする');
-    await step(W, 200, true);
-    assert.equal(s.out.done, false);
-    await step(W, 300, true);
+    await step(W, 120, true);
+    assert.equal(s.out.done, false, 'フェード中（220ms）はまだ終わらない');
+    await step(W, 130, true);
     assert.ok(s.out.ok);
     assertHoldCleaned(W, '待機');
     assert.equal(undisposed(W), 0);

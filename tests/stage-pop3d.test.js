@@ -125,7 +125,7 @@ const settle = (p) => { const o = { v: undefined, done: false }; p.then((v) => {
 const waitFor = async (cond) => { for (let i = 0; i < 300 && !cond(); i++) await new Promise((r) => setTimeout(r, 2)); await flush(); };
 const BTN_TEXT = 'タップして結果をみる';
 
-test('g) CSS 版（3D が使えない）: 段取りどおり落下→揺れ→開封→景品。holdBegin があれば待機（ボタン・pp-hold-btn）。タップで 450ms フェードして終わる', async () => {
+test('g) CSS 版（3D が使えない）: 段取りどおり落下→揺れ→開封→景品。holdBegin があれば待機（ボタン・pp-hold-btn）。タップで 220ms フェードして終わる', async () => {
     const C = makeCssWorld();
     let begun = 0;
     const ctx = C.mkCtx(new AbortController().signal, () => { begun++; });

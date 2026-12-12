@@ -15,7 +15,7 @@
 
     const LABEL = 'タップして鑑定結果を見る';
     const GRACE_MS = 300;
-    const LEAVE_MS = 450; // 抜けるときのフェードアウト（3D 版・CSS 版とも、ここを使う）
+    const LEAVE_MS = 220; // 抜けるときのフェードアウト（3D 版・CSS 版とも、ここを使う。結果ページの主役がすぐ見えるよう短く。CSS 版 .is-leave の transition も同じ長さ）
     const DRAG_PX = 10;
     const INTERACTIVE = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/i;
     const clamp = (v) => Math.min(1, Math.max(-1, v));

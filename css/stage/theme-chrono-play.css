@@ -44,7 +44,7 @@
 .ch-hold-btn.is-abs { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); z-index: 3; }
 .ch-hold-btn:focus-visible { outline: 3px solid #fff0c4; outline-offset: 7px; box-shadow: 0 0 0 3px rgba(9, 14, 34, .9), 0 0 0 4px #f2dfa8, 0 0 26px rgba(242, 223, 168, .6); } /* キーボードでもどこにあるか分かる太さ・明るさ */
 .ch-hold-btn:active { opacity: 1; animation: none; border-color: #f2dfa8; }
-.ch-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .35s ease; }
+.ch-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .2s ease; }
 body[data-theme="chrono"] .tr-holding { cursor: pointer; touch-action: manipulation; } /* 待機中だけ。iOS がタップを click にするため（演出エリアと #screen-play に付く） */
 @keyframes chHoldIn { to { opacity: 1; } }
 @keyframes chHoldBreath { 0%, 100% { opacity: 1; } 50% { opacity: .62; } }
@@ -88,12 +88,12 @@ body[data-theme="chrono"] .tr-holding { cursor: pointer; touch-action: manipulat
 /* 時間が足りないときは動きを速くする */
 .ch-wrap.is-fast .ch-medal { animation-duration: .25s; }
 .ch-wrap.is-fast .ch-ring { animation: none; transform: translate(-50%, -50%); }
-/* CSS 版の待機: メダリオンがふわふわ浮く。抜けるときは 450ms でフェードアウト */
+/* CSS 版の待機: メダリオンがふわふわ浮く。抜けるときは 220ms でフェードアウト（LEAVE_MS と同じ） */
 .ch-wrap.is-hold .ch-medal { animation: chFloat 4s ease-in-out infinite; opacity: 1; }
 .ch-wrap.is-hold .ch-rings { animation: chRingsDrift 24s linear infinite; }
 @keyframes chFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes chRingsDrift { to { transform: rotateZ(-360deg); } }
-.ch-wrap.is-leave { opacity: 0; transition: opacity .45s ease; }
+.ch-wrap.is-leave { opacity: 0; transition: opacity .22s ease; }
 
 @media (prefers-reduced-motion: reduce) {
     .ch-hold-btn { animation: none; opacity: 1; }

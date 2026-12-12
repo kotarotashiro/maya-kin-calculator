@@ -182,7 +182,7 @@ function cssCtx(C, signal, holdBegin) {
     return ctx;
 }
 // base.sleep は実際の setTimeout を使う（偽の時計ではない）ので、CSS 版のテストは実時間で 1ms ずつ進む
-test('h5) CSS 版: 最後まで流れたあと結果へ進まず待機する。ボタン・浮遊・傾き。タップで 450ms フェードしてから終わる', async () => {
+test('h5) CSS 版: 最後まで流れたあと結果へ進まず待機する。ボタン・浮遊・傾き。タップで 220ms フェードしてから終わる', async () => {
     const C = cssWorld();
     const ac = new AbortController();
     let begun = 0;
@@ -206,7 +206,7 @@ test('h5) CSS 版: 最後まで流れたあと結果へ進まず待機する。�
     await tap(C.W);
     await new Promise((r) => setTimeout(r, 20)); await flush();
     assert.ok(wrap.classes.has('is-leave'));
-    assert.deepEqual(C.slept.filter((x) => x === 450), [450], '450ms のフェードを待つ');
+    assert.deepEqual(C.slept.filter((x) => x === 220), [220], '220ms のフェードを待つ');
     assert.equal(wrap.children.includes(btn), false, '終わったらボタンは除かれる');
     assert.equal(done.v, undefined);
     await new Promise((r) => setTimeout(r, 20)); await flush();

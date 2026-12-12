@@ -171,7 +171,7 @@ test('h1) 待機: 7000ms で onHold が1回呼ばれ、終わらずにカード�
     assertHoldCleaned(W, '待機→スキップ');
 });
 
-test('h2) 待機: タップ・クリックで canvas とボタンが 450ms でフェードアウトし、そのあと終わる（後始末は全部1回）', async () => {
+test('h2) 待機: タップ・クリックで canvas とボタンが 220ms でフェードアウトし、そのあと終わる（後始末は全部1回）', async () => {
     const W = makeWorld({});
     const s = hold(W);
     await until(W, () => s.h.begun === 1, true);
@@ -179,10 +179,10 @@ test('h2) 待機: タップ・クリックで canvas とボタンが 450ms で�
     await tap(W);
     assert.equal(W.c.canvases.find((c) => c.className === 'tr3d-canvas').style.opacity, '0');
     assert.ok(W.c.buttons[0].classes.has('is-leave'));
-    await wait(W, 300, true);
-    assert.equal(s.out.done, false, 'フェード中はまだ終わらない');
-    await wait(W, 200, true);
-    assert.ok(s.out.ok, '450ms 後に終わる');
+    await wait(W, 120, true);
+    assert.equal(s.out.done, false, 'フェード中（220ms）はまだ終わらない');
+    await wait(W, 130, true);
+    assert.ok(s.out.ok, '220ms 後に終わる');
     assertHoldCleaned(W, 'タップ');
     await tap(W); // 終わったあとのタップは何も起こさない（リスナーも外れている）
 });

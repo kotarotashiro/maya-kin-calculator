@@ -183,3 +183,20 @@ node --test "tests/*.test.js"              # Stage だけ（160件）
 - 残した仕組み（将来のため）: レア度（`result.rarity`・R/SR/SSR/UR。adapter・契約・結果カードのタグ欄・シェア画像で使用中。`.rc-rank` は3テーマとも非表示）、結果ごとに演出時間を変える `durationFor`（今はどのテーマも使わない。試験は偽のテーマで確認）、待機しないテーマを5秒（`NON_HOLD_MAX`）で打ち切る仕組み（試験は `tests/helpers/hold-world.js` の偽テーマ `plain`）。
 - 古い記述: 第9〜14節ほかに残る和モダン・確変・「5テーマ」の言及は当時の記録（削除済み）。`docs/REVIEW_stage1.md` も当時のまま。`docs/LAUNCH_KIT_stage.md`（販売用の文面）は「4テーマ」のまま更新していない（星巡りの刻が入っていない古い版）。
 
+
+## 16. 結果ページの演出（2026-12-12）
+結果ページが「ぱっと静止画で出る」唐突さを減らすための追加。演出の主役が結果ページの上に残り、文字が順に現れ、背景がゆるく動く。結果カードの中身・シェア画像・計算には触れていない。
+
+- 新しいファイル: `js/stage/stage-result-fx.js`（司令: capture / enter / leave）、`stage-result-hero.js`（主役の2D描画）、`stage-result-ambient.js`（背景の軽い2D canvas）、`css/stage/result-fx.css`。`stage.html` で css は embed.css のあと、js は stage-ui.js のあと・controller の前に読む。`embed-builder.html` は演出を再生しないので変更なし。配布ZIPは `css/stage`・`js/stage` を丸ごと入れるので自動で入る。
+- controller の接点は `fxCall`（try/catch で包む）だけ。`run()` の終わりで `capture`（演出の終わりの主役の位置・大きさを測る）→ `renderResult` → `setScreen('result')` → `fitTitle` → `enter`。結果画面を離れる（もう一度・テーマ変更・次の再生）と `leave`。`playTheme` は中断されたか（スキップ）を返し、`enter` に `skipped` で渡す。部品が読み込まれていなくても、例外が出ても、結果は今までどおり出る。見出しへのフォーカス・スクロール上端も変えていない。
+- つなぎ（主役）: chrono=メダリオン、tarot=カード、pop=メダル。3D演出が表面テクスチャに使う `drawFront`（`StageChronoFace` / `StageTarotFace` / `StagePopMedal`＋`candyColor`）をそのまま2D canvasに描く。演出の終わりの大きさ・位置（画面中央）から、上部の定位置へ FLIP（transform のみ、約0.76秒。待ち時間なし・透明から入らない＝結果ページが出た瞬間から完全に見える）。そのあと6.4秒周期のゆるい浮遊（呼吸）、ポインタ位置で最大7°/6°の傾き。`aria-hidden`。画像・フォントの読み込みを結果表示の前に待たない（フォントは最大250ms）。**先読み**: 待機に入った時（controller の `holdBegin`）に `StageResultFx.prepare` → `StageResultHero.prepare` が画像のデコードとフォントを済ませ、結果ページの `create` が同じテーマ・同じ結果のときだけ使う（違うもの・離れたあと・使われなかったものは捨てる。無い・失敗しても今までどおり結果ページで読む）。描けなければ主役は出さず、結果は通常表示（警告 `[stage] result hero unavailable`）。
+- 順に現れる: バッジ→名前→音→一言→本文→キーワード（1つずつ）→タグ。間隔 約0.08秒、全体1.5秒以内、opacity＋translateY 10px のみ。文字は最初から DOM にある。名前に光の帯を1回（chrono/tarot=金、pop=白い艶）。下の詳細表・ボタンは `IntersectionObserver` で画面に入ると現れる（無ければ最初から全部見える。キーボードで届いたものも出る。observer が約3.5秒たっても一度も知らせない要素は、保険として全部出す＝透明のまま押せる状態で残さない）。
+- 背景（30粒子以内。WebGLは使わない）: chrono=星がゆっくり流れ＋薄い真鍮の輪が回る、tarot=金の塵が降る、pop=紙吹雪が最初は多く、すぐ数枚まで減る。画面外・タブ非表示で止まる。同じ寸法の resize では canvas を作り直さない。結果ページに見えていた時間で約28秒いたら、2秒かけて淡く消えて描画（rAF）を止める。星巡りの輪（SVG rotate）も約28秒で止める（`body[data-rfx-quiet]`。タロットのカードの backdrop-filter が後ろの動きで再計算され続けないように）。カードの上には重ねない（z-index、文字の可読性優先）。
+- 余韻の音（無音設定なら鳴らさない。動きを減らす設定でも鳴る＝音は動きではない。結果ページを離れても、鳴りかけの余韻（最大1.6秒）は止めない）: `rfxChrono` / `rfxTarot` / `rfxPop`（`stage-sounds.js` の末尾）。
+- スキップ（Escape・スキップ）: 主役の飛行は省き、短い版（間隔 約0.06秒・全体0.4秒）で出す。`body[data-rfx-mode]` = full / short / still。
+- `prefers-reduced-motion`: 主役は定位置に静止して表示、順に現れる・背景・observer・傾きのリスナーは無し。今までと同じく即表示。余韻の音は鳴る（無音設定でなければ。音は動きではない）。
+- 後始末: 主役・背景・タイマー・rAF・observer・リスナー・canvas・DOM は `leave` で全部戻す（10回くり返して増えないことを試験）。埋め込みの高さ通知は `enter` の直後と、動きが終わる約1.9秒後にもう一度。
+- 試験: `tests/stage-result-fx.test.js`（部品）、`tests/stage-result-flow.test.js`（controller 通し＋静的検査）、`tests/stage-result-fix.test.js`（先読み・保険・背景の負荷・CSS の静的検査など。レビュー指摘への対応）、`tests/helpers/result-world.js`（偽DOM・時計）。後始末・主役の描画・先読み・保険・背景の停止・読み込み途中の離脱・低モーションの傾きなどは、わざと壊して試験が落ちることを確認済み。
+- 切れ目（2026-12-12 の見直し）: 待機の画面が消えるフェードを 450ms → 220ms に短縮（`StageTarotHold.LEAVE_MS`。3Dテーマ・CSS版とも共通。CSS 版の `.is-leave` の transition も .22s、待機ボタンのフェードは .2s に合わせた。3D の動きそのものは変えていない）。主役は結果ページが出た瞬間から opacity 1 で、演出の最後の位置・大きさに見えている（`rfxHeroIn`・動き出しの 0.1 秒待ちは廃止）。
+- 埋め込み（iframe）: 主役の大きさは画面の高さに頼らない固定値（非タロット 176px・タロット 232px）。高さが親の指定で変わっても、主役の大きさが揺れ戻らない。タッチの `pointercancel`（スクロール開始）でも傾きを戻す。ポップの名前の光は、濃紺の字が白く飛ばないよう半透明の淡い金。
+- 既知の点: 実機のGPU負荷・フレームレートは未確認（Chrome headless の swiftshader のみ）。3Dの主役と2Dの主役は見た目が少し違う（3Dは立体・光沢、2Dは正面の絵だけ）ので、切り替わりの一瞬に質感の差は残る。

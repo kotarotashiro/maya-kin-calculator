@@ -9,7 +9,7 @@ const { makeApp, step, until, assertHoldCleaned } = require('./helpers/tarot-wor
 
 const tapDoc = (A) => A.fireDoc('click', { target: { closest: () => null } });
 
-test('m5-a) 通し: 3D で流れて待機に入り、30秒たっても結果へ進まず、タップで 450ms フェードして結果画面へ。後始末が全部済む', async () => {
+test('m5-a) 通し: 3D で流れて待機に入り、30秒たっても結果へ進まず、タップで 220ms フェードして結果画面へ。後始末が全部済む', async () => {
     const A = makeApp({});
     const o = A.run();
     await until(A, () => !!A.holdBtn(), true, 12000);

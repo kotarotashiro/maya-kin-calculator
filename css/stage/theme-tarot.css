@@ -247,7 +247,7 @@ body[data-theme="tarot"] .chip[aria-pressed="true"] {
 .tr-hold-btn.is-abs { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); z-index: 3; }
 .tr-hold-btn:focus-visible { outline: 2px solid #fff0c4; outline-offset: 4px; border-radius: 2px; box-shadow: 0 0 0 5px rgba(11, 16, 48, .55), 0 0 22px rgba(246, 227, 168, .55); } /* キーボードで操作しても、どこにあるか分かる太さ・明るさ */
 body[data-theme="tarot"] .tr-holding { cursor: pointer; touch-action: manipulation; } /* 待機中だけ。iOS がタップを click にするため（演出エリアと #screen-play に付く） */
-.tr-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .35s ease; }
+.tr-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .2s ease; }
 @keyframes trHoldIn { to { opacity: .95; } }
 @keyframes trHoldBreath { 0%, 100% { opacity: .95; } 50% { opacity: .38; } }
 /* CSS 版の待機: めくれたカードがふわっと浮遊し、ポインターに合わせて少し傾き、金の光沢が追従する */
@@ -261,6 +261,6 @@ body[data-theme="tarot"] .tr-holding { cursor: pointer; touch-action: manipulati
     background: radial-gradient(circle at calc(50% + var(--tr-sx, 0) * 45%) calc(40% + var(--tr-sy, 0) * 30%), rgba(255, 236, 170, .38), transparent 58%);
 }
 .tr-card.is-hold .tr-front::after { opacity: 1; }
-.tr-wrap.is-leave { opacity: 0; transition-duration: .45s; }
+.tr-wrap.is-leave { opacity: 0; transition-duration: .22s; }
 @media (prefers-reduced-motion: reduce) { .tr-hold-btn { animation: none; opacity: .95; } }
 

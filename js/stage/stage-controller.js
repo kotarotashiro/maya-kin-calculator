@@ -26,7 +26,15 @@
         set(k, v) { try { root.localStorage.setItem(k, v); } catch (e) { /* 保存できなくても続行 */ } }
     };
 
+    /** 結果ページの演出（stage-result-fx.js）を呼ぶ。読み込まれていなくても・中で失敗しても、画面の進行は今までどおり */
+    function fxCall(method, arg) {
+        const f = root.StageResultFx;
+        if (!f || typeof f[method] !== 'function') return undefined;
+        try { return f[method](arg); } catch (err) { console.warn('[stage] result fx ' + method + ' failed', err); return undefined; }
+    }
+
     function setScreen(name) {
+        if (name !== 'result') fxCall('leave'); // 結果ページを離れる（入力へ戻る・次の再生）: 演出の後始末
         doc.body.dataset.screen = name;
         UI.$('btn-skip').disabled = name !== 'play';
         if (name === 'result') {
@@ -86,6 +94,7 @@
      * テーマが自動演出を終えて「タップで結果へ」の待ちに入るとき holdBegin() を呼ぶと、打ち切りタイマーを外す
      * （タイマーは自動演出の部分だけに効く）。待機の中身（タップ・キー入力・後始末）はテーマ側。
      * 待機中も state.running は true のまま。スキップ・Escape は abort で今まで通り即座に結果へ。
+     * 戻り値: スキップ・時間切れ（abort）で終わったら true（結果ページの演出を短めにする）。
      */
     async function playTheme(theme, result) {
         const ac = new AbortController();
@@ -116,7 +125,11 @@
             timer = setTimeout(() => ac.abort(), limit);
             // 待機（タップして結果をみる）に入ったらスキップは要らない: 隠す（.ctl-skip:disabled は透明＋操作不可）。次の再生は setScreen('play') で元に戻る。
             // Escape・abort での即結果はそのまま効く（keydown は skip() を呼ぶだけでボタンの状態を見ない）
-            const holdBegin = () => { if (signal.aborted) return; clearTimeout(timer); timer = null; UI.$('btn-skip').disabled = true; }; // abort 済み（古い再生の遅れた呼び出し）なら何もしない
+            const holdBegin = () => {
+                if (signal.aborted) return; // abort 済み（古い再生の遅れた呼び出し）なら何もしない
+                clearTimeout(timer); timer = null; UI.$('btn-skip').disabled = true;
+                fxCall('prepare', { result, themeId: state.themeId }); // 待機のあいだに、結果ページの主役の画像とフォントを済ませておく（先読み。無くても今までどおり）
+            };
             const aborted = new Promise((res) => signal.addEventListener('abort', res, { once: true }));
 
             if (isReduced) {
@@ -139,6 +152,7 @@
             clearEl(stageEl);
             state.abort = null;
         }
+        return signal.aborted;
     }
 
     async function run(input) {
@@ -169,8 +183,9 @@
         state.input = inp;
         state.result = result;
         UI.$('btn-start').disabled = true;
+        let skipped = false;
         try {
-            await playTheme(root.StageThemes.get(state.themeId), result);
+            skipped = await playTheme(root.StageThemes.get(state.themeId), result);
         } catch (err) {
             // 演出が失敗しても、結果は必ず見せる
             console.error('[stage] play failed', err);
@@ -178,9 +193,11 @@
             state.running = false;
             UI.$('btn-start').disabled = false;
         }
+        fxCall('capture'); // 演出画面が見えているうちに、主役のいた位置を測る
         UI.renderResult(result);
         setScreen('result');
         UI.fitTitle();
+        fxCall('enter', { result, themeId: state.themeId, skipped: skipped === true }); // 主役を結果ページの上へ・中身を順に・背景を動かす
         return { ok: true, result };
     }
 

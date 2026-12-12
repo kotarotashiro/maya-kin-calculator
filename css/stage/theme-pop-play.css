@@ -27,7 +27,7 @@
 .pp-hold-btn:active { animation: none; opacity: 1; box-shadow: 0 1px 0 #2b2e4a; transform: translateY(4px); }
 .pp-hold-btn.is-abs:active { transform: translateX(-50%) translateY(4px); }
 .pp-hold-btn:focus-visible { outline: 3px solid #2b2e4a; outline-offset: 4px; } /* クリーム色の背景でもはっきり（インディゴ。3:1 以上） */
-.pp-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .35s ease; }
+.pp-hold-btn.is-leave { animation: none; opacity: 0; transition: opacity .2s ease; }
 body[data-theme="pop"] .tr-holding { cursor: pointer; touch-action: manipulation; } /* 待機中だけ。iOS がタップを click にするため（演出エリアと #screen-play に付く） */
 @keyframes ppHoldIn { to { opacity: 1; } }
 @keyframes ppHoldBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -98,10 +98,10 @@ body[data-theme="pop"] .tr-holding { cursor: pointer; touch-action: manipulation
 .pp-caption.is-hide { opacity: 0; }
 /* 時間が足りないときは動きを速くする */
 .pp-wrap.is-fast .pp-half, .pp-wrap.is-fast .pp-prize { transition-duration: .2s; animation-duration: .3s; }
-/* CSS 版の待機: 景品カードがふわふわ浮く。抜けるときは 450ms でフェードアウト */
+/* CSS 版の待機: 景品カードがふわふわ浮く。抜けるときは 220ms でフェードアウト（LEAVE_MS と同じ） */
 .pp-wrap.is-hold .pp-prize { animation: ppFloat 3.4s ease-in-out infinite; opacity: 1; transform: none; }
 @keyframes ppFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
-.pp-wrap.is-leave { opacity: 0; transition: opacity .45s ease; }
+.pp-wrap.is-leave { opacity: 0; transition: opacity .22s ease; }
 
 @media (prefers-reduced-motion: reduce) {
     .pp-hold-btn { animation: none; opacity: 1; }

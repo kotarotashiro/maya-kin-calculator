@@ -202,7 +202,7 @@ async function toHold(W, extra) {
     return s;
 }
 
-test('i1) 待機: 7.0 秒で onHold を呼んで終わらず、ボタン（ch-hold-btn・「タップして鑑定結果を見る」）が出る。30秒たっても進まない。タップで 450ms フェードして終わる', async () => {
+test('i1) 待機: 7.0 秒で onHold を呼んで終わらず、ボタン（ch-hold-btn・「タップして鑑定結果を見る」）が出る。30秒たっても進まない。タップで 220ms フェードして終わる', async () => {
     results.holds = 0;
     const W = makeChronoWorld({});
     const s = await toHold(W);
@@ -217,9 +217,9 @@ test('i1) 待機: 7.0 秒で onHold を呼んで終わらず、ボタン（ch-ho
     await tap(W);
     const cv = W.c.canvases.find((x) => x.className === 'ch3d-canvas');
     assert.equal(cv.style.opacity, '0', '天球儀がフェードアウトする');
-    await step(W, 200, true);
-    assert.equal(s.out.done, false);
-    await step(W, 300, true);
+    await step(W, 120, true);
+    assert.equal(s.out.done, false, 'フェード中（220ms）はまだ終わらない');
+    await step(W, 130, true);
     assert.ok(s.out.ok);
     assertHoldCleaned(W, '待機');
     assert.equal(undisposed(W), 0);

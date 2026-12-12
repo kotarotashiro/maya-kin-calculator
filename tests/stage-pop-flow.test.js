@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makePopApp, step, until, assertHoldCleaned, tap, fire, undisposed } = require('./helpers/pop-world');
 
-test('p5-a) 通し: 3D で流れて待機に入り、30秒たっても結果へ進まず、タップで 450ms フェードして結果画面へ。後始末が全部済む', async () => {
+test('p5-a) 通し: 3D で流れて待機に入り、30秒たっても結果へ進まず、タップで 220ms フェードして結果画面へ。後始末が全部済む', async () => {
     const A = makePopApp({});
     const o = A.run();
     await until(A, () => !!A.holdBtn(), true, 9000);
